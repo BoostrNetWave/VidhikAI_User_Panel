@@ -43,7 +43,6 @@ import {
     ChevronRight,
     ArrowUpRight,
     ShieldAlert,
-    Video,
     ChevronDown,
     ChevronUp,
     Loader2
@@ -228,7 +227,7 @@ export function AdminDocumentReviews() {
             </div>
 
             {/* KPI Cards */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
                 <Card className="rounded-2xl border bg-card p-4 cursor-pointer hover:border-indigo-300 transition-colors" onClick={() => setStatusFilter('all')}>
                     <div className="flex items-center justify-between">
                         <span className="text-xs font-semibold text-muted-foreground">Total Requests</span>
@@ -237,25 +236,17 @@ export function AdminDocumentReviews() {
                     <div className="text-2xl font-extrabold text-foreground mt-2">{stats.total}</div>
                 </Card>
 
-                <Card className="rounded-2xl border bg-card p-4 cursor-pointer hover:border-amber-300 transition-colors" onClick={() => setStatusFilter('pending_quote')}>
+                <Card className="rounded-2xl border bg-card p-4 cursor-pointer hover:border-amber-300 transition-colors" onClick={() => setStatusFilter('payment_pending')}>
                     <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold text-amber-600">Pending Quote</span>
-                        <Clock className="h-4 w-4 text-amber-500" />
+                        <span className="text-xs font-semibold text-amber-600">Awaiting Payment (₹300)</span>
+                        <CreditCard className="h-4 w-4 text-amber-500" />
                     </div>
-                    <div className="text-2xl font-extrabold text-amber-700 mt-2">{stats.pendingQuote}</div>
-                </Card>
-
-                <Card className="rounded-2xl border bg-card p-4 cursor-pointer hover:border-indigo-300 transition-colors" onClick={() => setStatusFilter('payment_pending')}>
-                    <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold text-indigo-600">Payment Pending</span>
-                        <CreditCard className="h-4 w-4 text-indigo-500" />
-                    </div>
-                    <div className="text-2xl font-extrabold text-indigo-700 mt-2">{stats.paymentPending}</div>
+                    <div className="text-2xl font-extrabold text-amber-700 mt-2">{stats.paymentPending}</div>
                 </Card>
 
                 <Card className="rounded-2xl border bg-card p-4 cursor-pointer hover:border-blue-300 transition-colors" onClick={() => setStatusFilter('in_review')}>
                     <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold text-blue-600">In Review (Paid)</span>
+                        <span className="text-xs font-semibold text-blue-600">In Review (Paid ₹300)</span>
                         <Sparkles className="h-4 w-4 text-blue-500" />
                     </div>
                     <div className="text-2xl font-extrabold text-blue-700 mt-2">{stats.inReview}</div>
@@ -275,7 +266,6 @@ export function AdminDocumentReviews() {
                 <div className="flex items-center gap-1.5 overflow-x-auto w-full sm:w-auto pb-1 sm:pb-0">
                     {[
                         { id: 'all', label: 'All Reviews' },
-                        { id: 'pending_quote', label: `Pending Quote (${stats.pendingQuote})` },
                         { id: 'payment_pending', label: `Awaiting Payment (${stats.paymentPending})` },
                         { id: 'in_review', label: `In Review (${stats.inReview})` },
                         { id: 'completed', label: `Completed (${stats.completed})` }
@@ -375,16 +365,14 @@ export function AdminDocumentReviews() {
                                             )}
                                         </TableCell>
                                         <TableCell>
-                                            {req.quoteAmount && req.quoteAmount > 0 ? (
-                                                <div className="text-xs font-bold text-foreground">
-                                                    ₹{req.quoteAmount.toLocaleString('en-IN')}
-                                                    {req.paymentDetails?.paidAt && (
-                                                        <span className="block text-[10px] text-emerald-600 font-semibold">Paid</span>
-                                                    )}
-                                                </div>
-                                            ) : (
-                                                <span className="text-xs text-muted-foreground italic">Not Quoted</span>
-                                            )}
+                                            <div className="text-xs font-bold text-foreground">
+                                                ₹{req.quoteAmount || 300}
+                                                {req.paymentDetails?.paidAt ? (
+                                                    <span className="block text-[10px] text-emerald-600 font-semibold">Paid</span>
+                                                ) : (
+                                                    <span className="block text-[10px] text-amber-600 font-semibold">Awaiting Pay</span>
+                                                )}
+                                            </div>
                                         </TableCell>
                                         <TableCell>
                                             {getStatusBadge(req.status)}
@@ -398,21 +386,6 @@ export function AdminDocumentReviews() {
                                         </TableCell>
                                         <TableCell className="text-right">
                                             <div className="flex items-center justify-end gap-1.5">
-                                                {['in_review', 'completed'].includes(req.status) && (
-                                                    <Button
-                                                        type="button"
-                                                        size="sm"
-                                                        variant="outline"
-                                                        onClick={(e) => {
-                                                            e.stopPropagation();
-                                                            navigate(`/document-reviews/${req._id}/consultation?role=lawyer`);
-                                                        }}
-                                                        title="Join Live Video Consultation Room"
-                                                        className="text-xs h-8 px-2.5 rounded-xl border-indigo-200 text-indigo-700 bg-indigo-50/70 hover:bg-indigo-100"
-                                                    >
-                                                        <Video className="h-3.5 w-3.5" />
-                                                    </Button>
-                                                )}
                                                 <Button
                                                     size="sm"
                                                     onClick={() => handleOpenModal(req)}
@@ -424,7 +397,7 @@ export function AdminDocumentReviews() {
                                                         : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
                                                 }`}
                                             >
-                                                {req.status === 'pending_quote' ? 'Quote Fee' : req.status === 'in_review' ? 'Deliver Review' : 'View Details'}
+                                                {req.status === 'in_review' ? 'Deliver Review' : 'View Details'}
                                                 </Button>
                                             </div>
                                         </TableCell>
@@ -527,25 +500,20 @@ export function AdminDocumentReviews() {
                                 </Card>
                             )}
 
-                            {selectedRequest.status === 'payment_pending' && (
+                            {(selectedRequest.status === 'payment_pending' || selectedRequest.status === 'pending_quote') && (
                                 <Card className="border-indigo-200 bg-indigo-50/50 rounded-2xl p-5 shadow-xs space-y-3">
                                     <div className="flex items-center justify-between">
                                         <div className="flex items-center gap-2">
                                             <CreditCard className="h-5 w-5 text-indigo-600" />
-                                            <h3 className="font-bold text-sm text-foreground">Awaiting Client Payment via Razorpay</h3>
+                                            <h3 className="font-bold text-sm text-foreground">Awaiting Client Payment (Fixed Fee: ₹300)</h3>
                                         </div>
                                         <Badge className="bg-indigo-600 text-white text-xs font-bold">
-                                            Quoted: ₹{selectedRequest.quoteAmount?.toLocaleString('en-IN')}
+                                            Fixed Fee: ₹{selectedRequest.quoteAmount || 300} INR
                                         </Badge>
                                     </div>
                                     <p className="text-xs text-muted-foreground">
-                                        Payment request has been dispatched to client {selectedRequest.userEmail}. As soon as the client confirms payment through Razorpay, this request will automatically move to "In Review".
+                                        Client {selectedRequest.userName} ({selectedRequest.userEmail}) has submitted this document review request. Once the fixed fee of ₹{selectedRequest.quoteAmount || 300} is completed via Razorpay, this request will automatically move to "In Review" for document review and delivery.
                                     </p>
-                                    {selectedRequest.quoteNotes && (
-                                        <div className="text-xs text-slate-700 bg-white/80 p-2.5 rounded-xl border border-indigo-100">
-                                            <strong>Sent Scope:</strong> {selectedRequest.quoteNotes}
-                                        </div>
-                                    )}
                                 </Card>
                             )}
 
@@ -560,16 +528,6 @@ export function AdminDocumentReviews() {
                                             </div>
                                         </div>
                                         <div className="flex items-center gap-2 flex-wrap">
-                                            <Button
-                                                type="button"
-                                                variant="outline"
-                                                size="sm"
-                                                onClick={() => navigate(`/document-reviews/${selectedRequest._id}/consultation?role=lawyer`)}
-                                                className="text-xs h-8 px-3 rounded-xl border-indigo-300 text-indigo-700 bg-indigo-50/80 hover:bg-indigo-100 font-semibold gap-1.5 shadow-2xs"
-                                            >
-                                                <Video className="h-3.5 w-3.5 text-indigo-600" />
-                                                Join Video Consultation Room
-                                            </Button>
                                             <Badge className="bg-emerald-600 text-white text-xs">
                                                 Paid ₹{selectedRequest.quoteAmount?.toLocaleString('en-IN')}
                                             </Badge>
@@ -702,16 +660,6 @@ export function AdminDocumentReviews() {
                                             Review Delivered &amp; Completed
                                         </div>
                                         <div className="flex items-center gap-2 flex-wrap">
-                                            <Button
-                                                type="button"
-                                                variant="outline"
-                                                size="sm"
-                                                onClick={() => navigate(`/document-reviews/${selectedRequest._id}/consultation?role=lawyer`)}
-                                                className="text-xs h-8 px-3 rounded-xl border-emerald-300 text-emerald-800 bg-white hover:bg-emerald-50 font-semibold gap-1.5 shadow-2xs"
-                                            >
-                                                <Video className="h-3.5 w-3.5 text-emerald-600" />
-                                                Join Video Consultation Room
-                                            </Button>
                                             <span className="text-xs text-muted-foreground">
                                                 Advocate: <strong>{selectedRequest.assignedLawyerName || 'Senior Legal Counsel'}</strong>
                                             </span>

@@ -108,12 +108,12 @@ const documentReviewRequestSchema = new Schema<IDocumentReviewRequest>({
     status: {
         type: String,
         enum: ['pending_quote', 'payment_pending', 'in_review', 'completed', 'cancelled'],
-        default: 'pending_quote',
+        default: 'payment_pending',
         index: true
     },
     quoteAmount: {
         type: Number,
-        default: 0
+        default: 300
     },
     quoteNotes: {
         type: String,

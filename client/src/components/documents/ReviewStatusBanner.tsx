@@ -10,7 +10,6 @@ import {
     CheckCircle2, 
     FileText, 
     Download, 
-    Video, 
     Sparkles, 
     Loader2, 
     ArrowRight,
@@ -125,10 +124,6 @@ export function ReviewStatusBanner({
         }
     };
 
-    const handleJoinConsultation = () => {
-        navigate(`/document-reviews/${request._id}/consultation?role=client`);
-    };
-
     const handleDownloadFile = async () => {
         if (!request.reviewedDocumentFile) return;
         toast.info("Downloading revised document...");
@@ -142,35 +137,9 @@ export function ReviewStatusBanner({
     };
 
     // Render based on current review status
-    if (request.status === 'pending_quote') {
-        return (
-            <Card className="border-amber-200 bg-amber-50/70 rounded-2xl shadow-xs overflow-hidden">
-                <CardContent className="p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                    <div className="flex items-start gap-3">
-                        <div className="h-10 w-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0 mt-0.5">
-                            <Clock className="h-5 w-5 animate-pulse" />
-                        </div>
-                        <div>
-                            <div className="flex items-center gap-2 flex-wrap">
-                                <h4 className="text-sm font-bold text-amber-950">Lawyer Review Requested</h4>
-                                <Badge variant="outline" className="text-[10px] bg-white text-amber-700 border-amber-300">
-                                    {request.requestId}
-                                </Badge>
-                                <span className="text-[11px] font-semibold text-amber-800 bg-amber-200/60 px-2 py-0.5 rounded-full">
-                                    Fee Quote Pending
-                                </span>
-                            </div>
-                            <p className="text-xs text-amber-900/90 mt-1 leading-relaxed">
-                                Our legal panel is reviewing your instructions (<strong>"{request.userNotes.slice(0, 90)}..."</strong>). A customized review fee quote will appear here shortly.
-                            </p>
-                        </div>
-                    </div>
-                </CardContent>
-            </Card>
-        );
-    }
+    if (request.status === 'pending_quote' || request.status === 'payment_pending') {
+        const reviewAmount = request.quoteAmount && request.quoteAmount > 0 ? request.quoteAmount : 300;
 
-    if (request.status === 'payment_pending') {
         return (
             <Card className="border-indigo-200 bg-gradient-to-r from-indigo-50/90 to-blue-50/90 rounded-2xl shadow-sm overflow-hidden">
                 <CardContent className="p-4 sm:p-5 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
@@ -180,21 +149,16 @@ export function ReviewStatusBanner({
                         </div>
                         <div>
                             <div className="flex items-center gap-2 flex-wrap">
-                                <h4 className="text-sm font-bold text-indigo-950">Review Fee Quoted by Legal Desk</h4>
-                                <Badge className="text-xs font-bold bg-indigo-600 text-white">
-                                    ₹{request.quoteAmount?.toLocaleString('en-IN')} INR
+                                <h4 className="text-sm font-bold text-indigo-950">Expert Lawyer Review</h4>
+                                <Badge className="text-xs font-bold bg-emerald-600 text-white">
+                                    Fixed Fee: ₹{reviewAmount} INR
                                 </Badge>
                                 <Badge variant="outline" className="text-[10px] bg-white text-indigo-700 border-indigo-200">
                                     {request.requestId}
                                 </Badge>
                             </div>
-                            {request.quoteNotes && (
-                                <p className="text-xs text-indigo-900 mt-1.5 bg-white/70 border border-indigo-100 rounded-lg p-2 leading-relaxed">
-                                    <strong>Advocate's Scope &amp; Remarks:</strong> {request.quoteNotes}
-                                </p>
-                            )}
-                            <p className="text-[11.5px] text-indigo-800/80 mt-1">
-                                Complete payment via Razorpay to initiate the review. Our advocate will modify and validate your document.
+                            <p className="text-[11.5px] text-indigo-800/80 mt-1 leading-relaxed">
+                                Complete payment of ₹{reviewAmount} via Razorpay to initiate the review. Our verified advocate will inspect, amend, and legally validate your document clauses.
                             </p>
                         </div>
                     </div>
@@ -212,7 +176,7 @@ export function ReviewStatusBanner({
                         ) : (
                             <>
                                 <CreditCard className="h-4 w-4" />
-                                Pay ₹{request.quoteAmount?.toLocaleString('en-IN')} via Razorpay
+                                Pay ₹{reviewAmount} via Razorpay
                             </>
                         )}
                     </Button>
@@ -236,7 +200,7 @@ export function ReviewStatusBanner({
                                     {request.requestId}
                                 </Badge>
                                 <span className="text-[11px] font-semibold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full flex items-center gap-1">
-                                    <CheckCircle2 className="h-3 w-3 text-emerald-600" /> Payment Confirmed
+                                    <CheckCircle2 className="h-3 w-3 text-emerald-600" /> Payment Confirmed (₹{request.quoteAmount || 300})
                                 </span>
                             </div>
                             <p className="text-xs text-blue-900/90 mt-1 leading-relaxed">
@@ -244,16 +208,6 @@ export function ReviewStatusBanner({
                             </p>
                         </div>
                     </div>
-
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={handleJoinConsultation}
-                        className="w-full sm:w-auto shrink-0 text-xs rounded-xl border-blue-300 bg-white hover:bg-blue-100 text-blue-800 font-semibold gap-1.5 shadow-2xs"
-                    >
-                        <Video className="h-3.5 w-3.5 text-blue-600" />
-                        Join Video Consultation Room
-                    </Button>
                 </CardContent>
             </Card>
         );
@@ -327,16 +281,6 @@ export function ReviewStatusBanner({
                                     Accepted by You
                                 </Badge>
                             )}
-
-                            <Button
-                                size="sm"
-                                variant="outline"
-                                onClick={handleJoinConsultation}
-                                className="text-xs rounded-xl border-indigo-200 bg-white text-indigo-700 hover:bg-indigo-50 font-semibold gap-1.5 shadow-2xs"
-                            >
-                                <Video className="h-3.5 w-3.5 text-indigo-600" />
-                                Join Video Consultation Room
-                            </Button>
                         </div>
                     </div>
 

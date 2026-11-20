@@ -3,7 +3,7 @@ import { useState, useRef, useEffect, ReactNode } from 'react';
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { ChevronDown, ChevronUp, Loader2, FileText, Download, Eye, Edit, Save, CheckCircle, CheckCircle2, PenTool, ShieldCheck, Gavel, Clock, Video, Sparkles, AlertCircle, ArrowRight } from "lucide-react";
+import { ChevronDown, ChevronUp, Loader2, FileText, Download, Eye, Edit, Save, CheckCircle, CheckCircle2, PenTool, ShieldCheck, Gavel, Clock, Sparkles, AlertCircle, ArrowRight } from "lucide-react";
 import api from '@/lib/api';
 import { Document, Packer, Paragraph, TextRun } from 'docx';
 import { saveAs } from 'file-saver';
@@ -715,27 +715,8 @@ export default function DocumentBaseGenerator({
                             </Card>
                         </div>
 
-                        {/* Review Information & Video Consultation Sidebar */}
+                        {/* Review Information Sidebar */}
                         <div className="lg:col-span-4 space-y-5">
-                            {/* 1-on-1 Free Consultation Card */}
-                            <Card className="border border-indigo-200 bg-gradient-to-br from-indigo-50/80 via-white to-purple-50/60 rounded-2xl p-5 shadow-xs space-y-3">
-                                <div className="flex items-center gap-2 text-indigo-950 font-bold text-sm">
-                                    <Video className="h-4 w-4 text-indigo-600" />
-                                    1-on-1 Video Consultation
-                                </div>
-                                <p className="text-xs text-indigo-900/80 leading-relaxed">
-                                    Discuss clause changes and ask questions live with your advocate anytime. No extra consultation fees are required.
-                                </p>
-                                <Button
-                                    type="button"
-                                    onClick={() => navigate(`/document-reviews/${activeReviewRequest._id}/consultation?role=client`)}
-                                    className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs h-10 rounded-xl shadow-xs gap-2"
-                                >
-                                    <Video className="h-4 w-4" />
-                                    Join Video Consultation Room
-                                </Button>
-                            </Card>
-
                             {/* Client Instructions */}
                             <Card className="border border-slate-200/80 rounded-2xl p-5 bg-white shadow-xs space-y-3">
                                 <div className="flex items-center gap-2 text-xs font-bold text-slate-800 uppercase tracking-wider">
@@ -756,6 +737,10 @@ export default function DocumentBaseGenerator({
                                     <div className="flex items-center justify-between pt-1">
                                         <span className="text-muted-foreground">Document Type:</span>
                                         <span className="font-semibold capitalize text-slate-800">{activeReviewRequest.documentType}</span>
+                                    </div>
+                                    <div className="flex items-center justify-between pt-2">
+                                        <span className="text-muted-foreground">Fixed Review Fee:</span>
+                                        <span className="font-bold text-emerald-600">₹{activeReviewRequest.quoteAmount || 300} INR</span>
                                     </div>
                                     <div className="flex items-center justify-between pt-2">
                                         <span className="text-muted-foreground">Turnaround Priority:</span>

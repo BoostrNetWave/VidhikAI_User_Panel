@@ -70,12 +70,14 @@ export const createReviewRequest = async (req: any, res: Response) => {
             originalContent,
             userNotes: userNotes.trim(),
             urgency: urgency === 'urgent' ? 'urgent' : 'standard',
-            status: 'pending_quote',
+            status: 'payment_pending',
+            quoteAmount: 300,
+            quotedAt: new Date(),
             statusHistory: [{
-                status: 'pending_quote',
+                status: 'payment_pending',
                 changedBy: 'user',
                 changedAt: new Date(),
-                note: 'Review requested by user'
+                note: 'Review requested by user with fixed fee of ₹300'
             }]
         });
 
@@ -86,8 +88,8 @@ export const createReviewRequest = async (req: any, res: Response) => {
             await Notification.create({
                 userId: userId.toString(),
                 userRole: 'user',
-                title: 'Lawyer Review Requested',
-                message: `Your request for expert review of "${documentTitle}" has been submitted. Our legal team will review your instructions and send a fee proposal shortly.`,
+                title: 'Lawyer Review Requested (₹300)',
+                message: `Your request for expert review of "${documentTitle}" has been submitted. Complete payment of ₹300 to begin the lawyer review.`,
                 type: 'case',
                 link: `/documents/workspace`
             });
@@ -99,7 +101,7 @@ export const createReviewRequest = async (req: any, res: Response) => {
         try {
             const emailConfig = getEmailConfig();
             const officialAdminEmail = emailConfig.user || 'noreply.vidhikai@gmail.com';
-            const adminSubject = `[Action Required] New Lawyer Document Review Request: ${documentTitle} (${requestId})`;
+            const adminSubject = `[Document Review] New Lawyer Review Request: ${documentTitle} (${requestId}) - Fixed Fee ₹300`;
             const adminHtml = `
                 <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 12px; background-color: #ffffff;">
                     <div style="border-bottom: 2px solid #4f46e5; padding-bottom: 12px; margin-bottom: 16px;">
@@ -108,20 +110,21 @@ export const createReviewRequest = async (req: any, res: Response) => {
                     </div>
 
                     <p style="font-size: 14px; color: #334155; line-height: 1.6;">
-                        A client has requested an expert lawyer review for a generated legal document. Please review their document and submit a fee quote in the admin panel.
+                        A client has requested an expert lawyer review for a generated legal document with fixed fee of <strong>₹300</strong>. Once payment is verified, this request will appear under "In Review" ready for review and delivery.
                     </p>
 
                     <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin: 16px 0;">
                         <p style="margin: 4px 0; font-size: 13px;"><strong>Client:</strong> ${userName} (${userEmail})</p>
                         <p style="margin: 4px 0; font-size: 13px;"><strong>Phone:</strong> ${phone || 'Not provided'}</p>
                         <p style="margin: 4px 0; font-size: 13px;"><strong>Document:</strong> ${documentTitle} (${documentType})</p>
+                        <p style="margin: 4px 0; font-size: 13px;"><strong>Fixed Review Fee:</strong> ₹300 INR</p>
                         <p style="margin: 4px 0; font-size: 13px;"><strong>Urgency:</strong> ${urgency === 'urgent' ? 'High / Urgent' : 'Standard'}</p>
                         <p style="margin: 8px 0 0 0; font-size: 13px;"><strong>Review Instructions:</strong></p>
                         <div style="background: #ffffff; padding: 10px; border-radius: 6px; border: 1px solid #cbd5e1; font-size: 12.5px; color: #1e293b; margin-top: 4px; white-space: pre-wrap;">${userNotes}</div>
                     </div>
 
                     <p style="font-size: 13px; color: #64748b;">
-                        Go to <strong>Admin Panel &gt; Document Reviews</strong> to propose a review fee and initiate the workflow.
+                        Go to <strong>Admin Panel &gt; Document Reviews</strong> to monitor and fulfill client document reviews.
                     </p>
                 </div>
             `;
@@ -218,14 +221,21 @@ export const createReviewPaymentOrder = async (req: any, res: Response) => {
             return res.status(403).json({ success: false, message: 'Access denied' });
         }
 
-        if (request.status !== 'payment_pending' || !request.quoteAmount || request.quoteAmount <= 0) {
+        if (request.status === 'pending_quote') {
+            request.status = 'payment_pending';
+            request.quoteAmount = 300;
+            request.quotedAt = new Date();
+            await request.save();
+        }
+
+        if (request.status !== 'payment_pending') {
             return res.status(400).json({
                 success: false,
                 message: 'No pending payment quote found for this review request.'
             });
         }
 
-        const amount = request.quoteAmount;
+        const amount = request.quoteAmount && request.quoteAmount > 0 ? request.quoteAmount : 300;
         const receiptId = `rcpt_${request.requestId}_${Date.now()}`.substring(0, 40);
 
         const orderNotes = {
@@ -709,7 +719,7 @@ export const submitCompletedReviewAdmin = async (req: any, res: Response) => {
                     ` : ''}
 
                     <p style="font-size: 13.5px; color: #334155; line-height: 1.6;">
-                        You can download the revised draft directly in your workspace. If you have questions or wish to discuss the contract clauses, you may also schedule a 1-on-1 video consultation with our legal panel anytime.
+                        You can download the revised draft or load it directly in your workspace editor anytime.
                     </p>
 
                     <div style="margin-top: 24px; text-align: center;">

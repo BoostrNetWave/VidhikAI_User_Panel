@@ -22,10 +22,12 @@ import {
     FileText, 
     AlertCircle, 
     CheckCircle2, 
-    Loader2 
+    Loader2,
+    CreditCard
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { documentReviewService, IDocumentReviewRequest } from '@/services/documentReviewService';
+import { launchRazorpayCheckout } from '@/services/razorpayHelper';
 
 interface RequestLawyerReviewModalProps {
     isOpen: boolean;
@@ -84,12 +86,68 @@ export function RequestLawyerReviewModal({
             });
 
             if (res.success && res.data) {
-                toast.success('Lawyer review request submitted! Our legal desk will examine your document and provide a quote.');
+                const createdRequest = res.data;
                 if (onRequestSubmitted) {
-                    onRequestSubmitted(res.data);
+                    onRequestSubmitted(createdRequest);
                 }
                 setUserNotes('');
                 onClose();
+
+                // Immediately trigger Razorpay payment for fixed fee of ₹300
+                toast.info("Opening Razorpay payment gateway for review fee (₹300)...");
+                try {
+                    const orderRes = await documentReviewService.createPaymentOrder(createdRequest._id);
+                    if (orderRes.success && orderRes.order) {
+                        const userProfile = JSON.parse(localStorage.getItem('user_profile_data') || '{}');
+                        await launchRazorpayCheckout({
+                            order: {
+                                id: orderRes.order.id,
+                                amount: orderRes.order.amount,
+                                currency: orderRes.order.currency || 'INR',
+                                keyId: orderRes.keyId,
+                                name: 'Vidhik AI',
+                                description: `Lawyer Review: ${documentTitle} (${createdRequest.requestId})`,
+                                prefill: {
+                                    name: userProfile.fullName || userProfile.name || createdRequest.userName,
+                                    email: userProfile.email || createdRequest.userEmail,
+                                    contact: userPhone || userProfile.phone || createdRequest.userPhone || ''
+                                },
+                                theme: { color: '#4f46e5' }
+                            },
+                            onSuccess: async (paymentResp) => {
+                                toast.loading("Verifying payment with Razorpay...", { id: 'modal-payment-verify' });
+                                try {
+                                    const verifyRes = await documentReviewService.verifyPayment(createdRequest._id, {
+                                        razorpay_order_id: paymentResp.razorpay_order_id,
+                                        razorpay_payment_id: paymentResp.razorpay_payment_id,
+                                        razorpay_signature: paymentResp.razorpay_signature
+                                    });
+                                    toast.dismiss('modal-payment-verify');
+                                    if (verifyRes.success && verifyRes.data) {
+                                        toast.success("Payment verified! Your document is now being reviewed by our expert lawyer.");
+                                        if (onRequestSubmitted) {
+                                            onRequestSubmitted(verifyRes.data);
+                                        }
+                                    } else {
+                                        toast.error(verifyRes.message || "Payment verification failed.");
+                                    }
+                                } catch (verErr: any) {
+                                    toast.dismiss('modal-payment-verify');
+                                    toast.error(verErr?.response?.data?.message || "Failed to verify payment signature.");
+                                }
+                            },
+                            onError: () => {
+                                toast.info("Payment window closed. You can complete the ₹300 payment anytime from your dashboard.");
+                            },
+                            onDismiss: () => {
+                                toast.info("Payment window closed. You can complete the ₹300 payment anytime from your dashboard.");
+                            }
+                        });
+                    }
+                } catch (payInitErr) {
+                    console.warn("Could not auto-open Razorpay:", payInitErr);
+                    toast.success("Review request submitted! You can complete the ₹300 payment from your dashboard.");
+                }
             } else {
                 toast.error(res.message || 'Failed to submit review request.');
             }
@@ -105,18 +163,23 @@ export function RequestLawyerReviewModal({
         <Dialog open={isOpen} onOpenChange={(open) => !open && !isSubmitting && onClose()}>
             <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl">
                 <DialogHeader className="space-y-2 border-b pb-4">
-                    <div className="flex items-center gap-2">
-                        <div className="h-10 w-10 rounded-xl bg-indigo-50 border border-indigo-100 text-indigo-600 flex items-center justify-center">
-                            <Gavel className="h-5 w-5" />
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <div className="flex items-center gap-2">
+                            <div className="h-10 w-10 rounded-xl bg-indigo-50 border border-indigo-100 text-indigo-600 flex items-center justify-center shrink-0">
+                                <Gavel className="h-5 w-5" />
+                            </div>
+                            <div>
+                                <DialogTitle className="text-xl font-bold flex items-center gap-2 text-foreground">
+                                    Request Expert Lawyer Review
+                                </DialogTitle>
+                                <DialogDescription className="text-xs text-muted-foreground">
+                                    Have a verified advocate review, amend, and legally validate your generated contract.
+                                </DialogDescription>
+                            </div>
                         </div>
-                        <div>
-                            <DialogTitle className="text-xl font-bold flex items-center gap-2 text-foreground">
-                                Request Expert Lawyer Review
-                            </DialogTitle>
-                            <DialogDescription className="text-xs text-muted-foreground">
-                                Have a verified advocate review, amend, and legally validate your generated contract.
-                            </DialogDescription>
-                        </div>
+                        <Badge className="bg-emerald-600 hover:bg-emerald-600 text-white font-bold text-xs px-3 py-1 shadow-xs">
+                            Fixed Fee: ₹300 INR
+                        </Badge>
                     </div>
                 </DialogHeader>
 
@@ -136,16 +199,20 @@ export function RequestLawyerReviewModal({
                     </div>
 
                     {/* How It Works Explainer */}
-                    <div className="bg-amber-50/70 border border-amber-200/60 rounded-xl p-3.5 text-xs text-amber-900 space-y-1">
-                        <div className="flex items-center gap-1.5 font-bold text-amber-950">
-                            <Sparkles className="h-4 w-4 text-amber-600" />
-                            How the Lawyer Review Workflow Works:
+                    <div className="bg-indigo-50/70 border border-indigo-200/70 rounded-xl p-3.5 text-xs text-indigo-950 space-y-1.5">
+                        <div className="flex items-center justify-between font-bold text-indigo-950">
+                            <div className="flex items-center gap-1.5">
+                                <Sparkles className="h-4 w-4 text-indigo-600" />
+                                How the Lawyer Review Workflow Works:
+                            </div>
+                            <span className="text-[11px] font-extrabold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">
+                                Fixed: ₹300
+                            </span>
                         </div>
-                        <p className="text-[11.5px] leading-relaxed text-amber-900/90">
-                            1. You submit your specific requirements &amp; clauses to check.<br/>
-                            2. Our legal panel reviews the draft and proposes a customized review fee.<br/>
-                            3. You confirm &amp; pay securely via Razorpay in your dashboard.<br/>
-                            4. The advocate reviews, modifies the contract, and delivers the finalized version.
+                        <p className="text-[11.5px] leading-relaxed text-indigo-900/90">
+                            1. Submit your specific instructions and clauses to examine.<br/>
+                            2. Pay the standard fixed fee of <strong>₹300 INR</strong> securely via Razorpay.<br/>
+                            3. A verified advocate reviews, amends, and delivers the finalized contract to your workspace.
                         </p>
                     </div>
 
@@ -161,7 +228,7 @@ export function RequestLawyerReviewModal({
                             required
                             value={userNotes}
                             onChange={(e) => setUserNotes(e.target.value)}
-                            placeholder="e.g. Please check if the non-compete clause is legally enforceable in Karnataka, add an intellectual property assignment provision for software code, and ensure liability is capped at 6 months of fees."
+                            placeholder="e.g. Please check if the non-compete clause is legally enforceable, verify liability caps, and insert missing indemnification provisions."
                             className="text-xs resize-none rounded-xl bg-white border-slate-200 focus:border-indigo-500"
                         />
                     </div>
@@ -202,7 +269,7 @@ export function RequestLawyerReviewModal({
 
                     <div className="pt-2 text-[11px] text-slate-500 flex items-center gap-1.5">
                         <ShieldCheck className="h-4 w-4 text-emerald-600 shrink-0" />
-                        <span>No immediate payment needed. Review fee quote will be sent to your dashboard.</span>
+                        <span>Secure 256-bit encrypted payment via Razorpay. Flat ₹300 per document review.</span>
                     </div>
 
                     <DialogFooter className="pt-3 border-t flex flex-col sm:flex-row gap-2">
@@ -223,12 +290,12 @@ export function RequestLawyerReviewModal({
                             {isSubmitting ? (
                                 <>
                                     <Loader2 className="h-4 w-4 animate-spin" />
-                                    Submitting Request...
+                                    Processing...
                                 </>
                             ) : (
                                 <>
-                                    <Send className="h-4 w-4" />
-                                    Submit for Lawyer Review
+                                    <CreditCard className="h-4 w-4" />
+                                    Proceed to Pay ₹300
                                 </>
                             )}
                         </Button>
