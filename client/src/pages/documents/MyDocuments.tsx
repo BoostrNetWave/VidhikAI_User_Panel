@@ -16,6 +16,12 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardContent } from "@/components/ui/card";
 import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger
+} from "@/components/ui/dropdown-menu";
+import {
     Dialog,
     DialogContent,
     DialogHeader,
@@ -106,6 +112,14 @@ export default function MyDocuments() {
     const [loadingReviews, setLoadingReviews] = useState(false);
     const [isReviewModalOpen, setIsReviewModalOpen] = useState(false);
     const [docForReview, setDocForReview] = useState<any>(null);
+
+    const activeDocReview = useMemo(() => {
+        if (!selectedDoc) return null;
+        return userReviews.find(r =>
+            (selectedDoc._id && r.documentId === selectedDoc._id) ||
+            (selectedDoc.title && r.documentTitle && r.documentTitle.toLowerCase() === selectedDoc.title.toLowerCase())
+        ) || null;
+    }, [selectedDoc, userReviews]);
 
     const fetchUserReviews = async () => {
         try {
@@ -1026,211 +1040,184 @@ export default function MyDocuments() {
             <Dialog open={isPreviewOpen} onOpenChange={setIsPreviewOpen}>
                 <DialogContent className="max-w-5xl w-[95vw] max-h-[92vh] flex flex-col p-0 overflow-hidden border border-border shadow-2xl rounded-2xl bg-white">
                     {/* Modal Header */}
-                    <div className="p-4 sm:p-5 border-b bg-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
-                        <div className="flex items-center gap-3 min-w-0">
-                            <div className="p-2.5 bg-primary/10 text-primary rounded-xl shrink-0">
-                                <FileText className="h-5 w-5" />
+                    <div className="border-b bg-slate-50 shrink-0">
+                        {/* Top Bar: Title & Metadata on Left, Mode Switcher on Right */}
+                        <div className="p-4 sm:p-5 pb-3.5 flex items-start sm:items-center justify-between gap-4">
+                            <div className="flex items-center gap-3 min-w-0 flex-1">
+                                <div className="p-2.5 bg-primary/10 text-primary rounded-xl shrink-0">
+                                    <FileText className="h-5 w-5" />
+                                </div>
+                                <div className="flex flex-col min-w-0 flex-1">
+                                    {docModalMode === 'edit' ? (
+                                        <div className="flex items-center gap-2 flex-wrap">
+                                            <Input
+                                                value={editTitle}
+                                                onChange={(e) => setEditTitle(e.target.value)}
+                                                placeholder="Document Title"
+                                                className="h-9 text-base font-bold text-foreground max-w-sm bg-white"
+                                            />
+                                            <select
+                                                value={editStatus}
+                                                onChange={(e) => setEditStatus(e.target.value)}
+                                                className="h-9 text-xs font-semibold px-2.5 rounded-md border border-gray-300 bg-white text-gray-800"
+                                            >
+                                                <option value="draft">Draft</option>
+                                                <option value="final">Final</option>
+                                            </select>
+                                        </div>
+                                    ) : (
+                                        <div className="flex items-center gap-2 flex-wrap">
+                                            <h2 className="text-base sm:text-lg font-bold text-foreground truncate max-w-xl" title={selectedDoc?.title}>
+                                                {selectedDoc?.title}
+                                            </h2>
+                                            <Badge variant="outline" className={`border-none capitalize font-medium text-xs ${getStatusColor(selectedDoc?.status)}`}>
+                                                {selectedDoc?.status || 'Draft'}
+                                            </Badge>
+                                            {(selectedDoc?.content && (selectedDoc.content.includes('vidhik-signature-block') || selectedDoc.content.includes('sig-badge') || selectedDoc.content.includes('Digitally Signed'))) && (
+                                                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 shadow-2xs whitespace-nowrap">
+                                                    <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
+                                                    Digitally Signed
+                                                </span>
+                                            )}
+                                        </div>
+                                    )}
+                                    <span className="text-xs text-muted-foreground mt-0.5 truncate">
+                                        {selectedDoc?.documentType?.split('-').join(' ').toUpperCase()} • Last modified: {selectedDoc?.updatedAt ? formatDate(selectedDoc.updatedAt) : 'Recent'}
+                                    </span>
+                                </div>
                             </div>
-                            <div className="flex flex-col min-w-0 flex-1">
-                                {docModalMode === 'edit' ? (
-                                    <div className="flex items-center gap-2 flex-wrap">
-                                        <Input
-                                            value={editTitle}
-                                            onChange={(e) => setEditTitle(e.target.value)}
-                                            placeholder="Document Title"
-                                            className="h-9 text-base font-bold text-foreground max-w-sm bg-white"
-                                        />
-                                        <select
-                                            value={editStatus}
-                                            onChange={(e) => setEditStatus(e.target.value)}
-                                            className="h-9 text-xs font-semibold px-2.5 rounded-md border border-gray-300 bg-white text-gray-800"
-                                        >
-                                            <option value="draft">Draft</option>
-                                            <option value="final">Final</option>
-                                        </select>
-                                    </div>
-                                ) : (
-                                    <div className="flex items-center gap-2 flex-wrap">
-                                        <h2 className="text-base sm:text-lg font-bold text-foreground truncate max-w-md">
-                                            {selectedDoc?.title}
-                                        </h2>
-                                        <Badge variant="outline" className={`border-none capitalize font-medium text-xs ${getStatusColor(selectedDoc?.status)}`}>
-                                            {selectedDoc?.status || 'Draft'}
-                                        </Badge>
-                                        {(selectedDoc?.content && (selectedDoc.content.includes('vidhik-signature-block') || selectedDoc.content.includes('sig-badge') || selectedDoc.content.includes('Digitally Signed'))) && (
-                                            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-                                                <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
-                                                Digitally Signed
-                                            </span>
-                                        )}
-                                    </div>
-                                )}
-                                <span className="text-xs text-muted-foreground mt-0.5">
-                                    {selectedDoc?.documentType?.split('-').join(' ').toUpperCase()} • Last modified: {selectedDoc?.updatedAt ? formatDate(selectedDoc.updatedAt) : 'Recent'}
-                                </span>
+
+                            {/* Mode Switcher (Review Mode vs Edit Mode) with clearance for Dialog close X button */}
+                            <div className="flex items-center gap-2 shrink-0 pr-8">
+                                <div className="inline-flex rounded-lg bg-slate-200/90 p-0.5 text-xs font-semibold">
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            if (docModalMode === 'edit') {
+                                                let currentHtml = editContent;
+                                                if (quillRef.current) {
+                                                    try {
+                                                        currentHtml = quillRef.current.getEditor().root.innerHTML;
+                                                        setEditContent(currentHtml);
+                                                    } catch (e) {
+                                                        // ignore
+                                                    }
+                                                }
+                                                setSelectedDoc((prev: any) => ({ ...prev, title: editTitle, content: currentHtml, status: editStatus }));
+                                            }
+                                            setDocModalMode('review');
+                                        }}
+                                        className={`px-3 py-1.5 rounded-md transition-all flex items-center gap-1.5 ${
+                                            docModalMode === 'review'
+                                                ? 'bg-white text-primary shadow-xs font-bold'
+                                                : 'text-gray-600 hover:text-gray-900'
+                                        }`}
+                                    >
+                                        <Eye className="h-3.5 w-3.5" />
+                                        Review Mode
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            if (docModalMode === 'review') {
+                                                const currentDocContent = selectedDoc?.content || editContent || '';
+                                                const formatted = formatToLegalHtml(currentDocContent);
+                                                const contentToEdit = currentDocContent && /<\s*(p|div|h[1-6]|ul|ol)\b[^>]*>/i.test(currentDocContent) ? currentDocContent : formatted;
+                                                setEditContent(contentToEdit);
+                                            }
+                                            setDocModalMode('edit');
+                                        }}
+                                        className={`px-3 py-1.5 rounded-md transition-all flex items-center gap-1.5 ${
+                                            docModalMode === 'edit'
+                                                ? 'bg-white text-primary shadow-xs font-bold'
+                                                : 'text-gray-600 hover:text-gray-900'
+                                        }`}
+                                    >
+                                        <FileEdit className="h-3.5 w-3.5" />
+                                        Edit Mode
+                                    </button>
+                                </div>
                             </div>
                         </div>
 
-                        {/* Check if active review exists for selectedDoc */}
-                        {(() => {
-                            const matchedReview = userReviews.find(r => 
-                                (selectedDoc?._id && r.documentId === selectedDoc._id) || 
-                                (selectedDoc?.title && r.documentTitle && r.documentTitle.toLowerCase() === selectedDoc.title.toLowerCase())
-                            );
-                            if (!matchedReview) return null;
-                            return (
-                                <div className="w-full flex items-center justify-between p-2 bg-slate-100 rounded-xl border border-slate-200 mt-2 mb-1 gap-2 flex-wrap">
-                                    <div className="flex items-center gap-1.5">
-                                        <button
-                                            type="button"
-                                            onClick={() => setDocModalTab('document')}
-                                            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
-                                                docModalTab === 'document'
-                                                    ? 'bg-white text-slate-900 shadow-xs'
-                                                    : 'text-slate-600 hover:text-slate-900'
-                                            }`}
-                                        >
-                                            <FileText className="h-3.5 w-3.5" />
-                                            Generated Document
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => setDocModalTab('lawyer_review')}
-                                            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
-                                                docModalTab === 'lawyer_review'
-                                                    ? 'bg-indigo-600 text-white shadow-xs'
-                                                    : 'text-slate-600 hover:text-slate-900'
-                                            }`}
+                        {/* Dedicated Action Toolbar */}
+                        <div className="px-4 sm:px-5 py-2.5 bg-white border-t border-slate-200/80 flex items-center justify-between gap-3 flex-wrap">
+                            <div className="flex items-center gap-2 flex-wrap">
+                                {docModalMode === 'review' ? (
+                                    <>
+                                        <Button
+                                            size="sm"
+                                            className="gap-1.5 text-xs bg-gradient-to-r from-indigo-600 via-indigo-700 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-semibold shadow-xs h-8 whitespace-nowrap"
+                                            onClick={() => {
+                                                setDocForReview(selectedDoc);
+                                                setIsReviewModalOpen(true);
+                                            }}
                                         >
                                             <Gavel className="h-3.5 w-3.5" />
-                                            Lawyer Review Progress &amp; Details
-                                            <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ml-1 ${
-                                                docModalTab === 'lawyer_review' ? 'bg-white/20 text-white' : 'bg-indigo-100 text-indigo-700'
-                                            }`}>
-                                                {matchedReview.status.replace('_', ' ').toUpperCase()}
-                                            </span>
-                                        </button>
-                                    </div>
-                                </div>
-                            );
-                        })()}
-
-                        {/* Controls: Mode Switcher and Actions */}
-                        <div className="flex items-center gap-2 shrink-0 flex-wrap">
-                            {/* Review vs Edit Toggle */}
-                            <div className="inline-flex rounded-lg bg-gray-200/90 p-0.5 text-xs font-semibold">
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        if (docModalMode === 'edit') {
-                                            let currentHtml = editContent;
-                                            if (quillRef.current) {
-                                                try {
-                                                    currentHtml = quillRef.current.getEditor().root.innerHTML;
-                                                    setEditContent(currentHtml);
-                                                } catch (e) {
-                                                    // ignore
-                                                }
-                                            }
-                                            setSelectedDoc((prev: any) => ({ ...prev, title: editTitle, content: currentHtml, status: editStatus }));
-                                        }
-                                        setDocModalMode('review');
-                                    }}
-                                    className={`px-3 py-1.5 rounded-md transition-all flex items-center gap-1.5 ${
-                                        docModalMode === 'review'
-                                            ? 'bg-white text-primary shadow-sm font-bold'
-                                            : 'text-gray-600 hover:text-gray-900'
-                                    }`}
-                                >
-                                    <Eye className="h-3.5 w-3.5" />
-                                    Review Mode
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        if (docModalMode === 'review') {
-                                            const currentDocContent = selectedDoc?.content || editContent || '';
-                                            const formatted = formatToLegalHtml(currentDocContent);
-                                            const contentToEdit = currentDocContent && /<\s*(p|div|h[1-6]|ul|ol)\b[^>]*>/i.test(currentDocContent) ? currentDocContent : formatted;
-                                            setEditContent(contentToEdit);
-                                        }
-                                        setDocModalMode('edit');
-                                    }}
-                                    className={`px-3 py-1.5 rounded-md transition-all flex items-center gap-1.5 ${
-                                        docModalMode === 'edit'
-                                            ? 'bg-white text-primary shadow-sm font-bold'
-                                            : 'text-gray-600 hover:text-gray-900'
-                                    }`}
-                                >
-                                    <FileEdit className="h-3.5 w-3.5" />
-                                    Edit Mode
-                                </button>
-                            </div>
-
-                            {docModalMode === 'review' ? (
-                                <>
-                                    <Button
-                                        size="sm"
-                                        className="gap-1.5 text-xs bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-semibold shadow-xs h-8 whitespace-nowrap"
-                                        onClick={() => {
-                                            setDocForReview(selectedDoc);
-                                            setIsReviewModalOpen(true);
-                                        }}
-                                    >
-                                        <Gavel className="h-3.5 w-3.5" />
-                                        Request Lawyer Review
-                                    </Button>
-                                    <Button
-                                        variant="outline"
-                                        size="sm"
-                                        className="gap-1.5 text-xs text-indigo-700 border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100 font-semibold h-8"
-                                        onClick={() => setIsSignatureModalOpen(true)}
-                                    >
-                                        <PenTool className="h-3.5 w-3.5" />
-                                        Add Digital Signature
-                                    </Button>
-                                    <Button
-                                        variant="outline"
-                                        size="sm"
-                                        className="gap-1.5 text-xs text-primary border-primary/30 hover:bg-primary/10 h-8"
-                                        onClick={() => handleReviewDocument(selectedDoc)}
-                                    >
-                                        <FileText className="h-3.5 w-3.5" />
-                                        Review with AI
-                                    </Button>
-                                    <Button
-                                        variant="outline"
-                                        size="sm"
-                                        className="gap-1.5 text-xs h-8 text-slate-700 hover:text-slate-900 border-slate-200"
-                                        onClick={() => handleDownloadPDF(selectedDoc)}
-                                    >
-                                        <Download className="h-3.5 w-3.5" />
-                                        Download PDF
-                                    </Button>
-                                    <Button
-                                        variant="outline"
-                                        size="sm"
-                                        className="gap-1.5 text-xs h-8"
-                                        onClick={() => handleDownload(selectedDoc)}
-                                    >
-                                        <Download className="h-3.5 w-3.5" />
-                                        Download DOCX
-                                    </Button>
-                                </>
-                            ) : (
-                                <div className="flex items-center gap-2">
+                                            Request Lawyer Review
+                                        </Button>
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            className="gap-1.5 text-xs text-indigo-700 border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100 font-semibold h-8 whitespace-nowrap"
+                                            onClick={() => setIsSignatureModalOpen(true)}
+                                        >
+                                            <PenTool className="h-3.5 w-3.5" />
+                                            Add Digital Signature
+                                        </Button>
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            className="gap-1.5 text-xs text-primary border-primary/30 hover:bg-primary/10 h-8 whitespace-nowrap"
+                                            onClick={() => handleReviewDocument(selectedDoc)}
+                                        >
+                                            <FileText className="h-3.5 w-3.5" />
+                                            Review with AI
+                                        </Button>
+                                    </>
+                                ) : (
                                     <Button
                                         type="button"
                                         size="sm"
-                                        className="gap-1.5 text-xs h-8 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold shadow-sm"
+                                        variant="outline"
+                                        className="gap-1.5 text-xs h-8 text-indigo-700 border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100 font-semibold shadow-xs whitespace-nowrap"
                                         onClick={() => setIsSignatureModalOpen(true)}
                                     >
                                         <PenTool className="h-3.5 w-3.5" />
                                         Add Digital Signature
                                     </Button>
+                                )}
+                            </div>
+
+                            {/* Right side: Download & Save */}
+                            <div className="flex items-center gap-2">
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger asChild>
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            className="gap-1.5 text-xs h-8 px-3 text-slate-700 hover:text-slate-900 border-slate-200 shadow-xs whitespace-nowrap"
+                                        >
+                                            <Download className="h-3.5 w-3.5" />
+                                            Download
+                                        </Button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent align="end">
+                                        <DropdownMenuItem onClick={() => handleDownloadPDF(selectedDoc)} className="cursor-pointer gap-2">
+                                            <Download className="h-3.5 w-3.5 text-rose-600" />
+                                            Download PDF
+                                        </DropdownMenuItem>
+                                        <DropdownMenuItem onClick={() => handleDownload(selectedDoc)} className="cursor-pointer gap-2">
+                                            <Download className="h-3.5 w-3.5 text-blue-600" />
+                                            Download DOCX
+                                        </DropdownMenuItem>
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
+
+                                {docModalMode === 'edit' && (
                                     <Button
                                         size="sm"
-                                        className="gap-1.5 text-xs h-8 bg-primary hover:bg-primary/90 text-white font-semibold shadow-sm"
+                                        className="gap-1.5 text-xs h-8 bg-primary hover:bg-primary/90 text-white font-semibold shadow-xs whitespace-nowrap"
                                         onClick={handleSaveDocument}
                                         disabled={isSavingDoc}
                                     >
@@ -1246,14 +1233,69 @@ export default function MyDocuments() {
                                             </>
                                         )}
                                     </Button>
-                                </div>
-                            )}
+                                )}
+                            </div>
                         </div>
+
+                        {/* Sub-Header: Lawyer Review Tab Switcher (if review exists) */}
+                        {activeDocReview && (
+                            <div className="px-4 sm:px-5 py-2 bg-slate-100/90 border-t border-slate-200 flex items-center justify-between gap-2 flex-wrap">
+                                <div className="flex items-center gap-2">
+                                    <button
+                                        type="button"
+                                        onClick={() => setDocModalTab('document')}
+                                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
+                                            docModalTab === 'document'
+                                                ? 'bg-white text-slate-900 shadow-xs'
+                                                : 'text-slate-600 hover:text-slate-900'
+                                        }`}
+                                    >
+                                        <FileText className="h-3.5 w-3.5" />
+                                        Generated Document
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setDocModalTab('lawyer_review')}
+                                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
+                                            docModalTab === 'lawyer_review'
+                                                ? 'bg-indigo-600 text-white shadow-xs'
+                                                : 'text-slate-600 hover:text-slate-900'
+                                        }`}
+                                    >
+                                        <Gavel className="h-3.5 w-3.5" />
+                                        Lawyer Review Progress &amp; Details
+                                        <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold ml-1 ${
+                                            docModalTab === 'lawyer_review' ? 'bg-white/20 text-white' : 'bg-indigo-100 text-indigo-700'
+                                        }`}>
+                                            {activeDocReview.status.replace('_', ' ').toUpperCase()}
+                                        </span>
+                                    </button>
+                                </div>
+                            </div>
+                        )}
                     </div>
 
                     {/* Modal Body */}
                     <div className="flex-1 overflow-y-auto bg-slate-100/70 p-4 sm:p-6">
-                        {docModalMode === 'review' ? (
+                        {activeDocReview && docModalTab === 'lawyer_review' ? (
+                            <div className="max-w-4xl mx-auto space-y-4">
+                                <ReviewStatusBanner
+                                    reviewRequest={activeDocReview}
+                                    onPaymentSuccess={fetchUserReviews}
+                                />
+                                {activeDocReview.reviewedContent && (
+                                    <div className="bg-white rounded-xl shadow-xs border border-slate-200 overflow-hidden">
+                                        <div className="px-4 py-3 bg-emerald-50 border-b border-emerald-200 flex items-center gap-2 text-xs font-bold text-emerald-900">
+                                            <ShieldCheck className="h-4 w-4 text-emerald-600" />
+                                            Lawyer Revised Legal Document
+                                        </div>
+                                        <div className="p-4 sm:p-6">
+                                            <DocumentPreview content={activeDocReview.reviewedContent} />
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        ) : docModalMode === 'review' ? (
                             <div className="max-w-4xl mx-auto">
                                 <DocumentPreview content={selectedDoc?.content || editContent || ''} />
                             </div>

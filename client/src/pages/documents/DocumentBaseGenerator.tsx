@@ -826,20 +826,20 @@ export default function DocumentBaseGenerator({
                         {generatedDocument && (
                             <Card className="border border-slate-200/80 shadow-xs rounded-xl overflow-hidden">
                                 <CardHeader className="p-4 sm:p-5 border-b bg-white">
-                                    <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-                                        <div className="flex items-center gap-2.5 flex-wrap">
-                                            <CardTitle className="text-xl font-bold tracking-tight text-slate-900">
+                                    <div className="flex flex-col 2xl:flex-row 2xl:items-center 2xl:justify-between gap-3.5">
+                                        <div className="flex items-center gap-2.5 flex-wrap shrink-0">
+                                            <CardTitle className="text-lg sm:text-xl font-bold tracking-tight text-slate-900 whitespace-nowrap">
                                                 Generated Agreement
                                             </CardTitle>
                                             {(generatedDocument.includes('vidhik-signature-block') || generatedDocument.includes('sig-badge') || generatedDocument.includes('Digitally Signed')) && (
-                                                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200 shadow-xs">
+                                                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200 shadow-xs whitespace-nowrap">
                                                     <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
                                                     Digitally Signed
                                                 </span>
                                             )}
                                         </div>
 
-                                        <div className="flex items-center gap-2 flex-wrap lg:justify-end">
+                                        <div className="flex items-center gap-2 flex-wrap">
                                             {activeReviewRequest && ['pending_quote', 'payment_pending', 'in_review'].includes(activeReviewRequest.status) ? (
                                                 <Button
                                                     type="button"
@@ -890,10 +890,12 @@ export default function DocumentBaseGenerator({
                                                     </Button>
                                                 </DropdownMenuTrigger>
                                                 <DropdownMenuContent align="end">
-                                                    <DropdownMenuItem onClick={handleDownloadPDF} className="cursor-pointer">
+                                                    <DropdownMenuItem onClick={handleDownloadPDF} className="cursor-pointer gap-2">
+                                                        <Download className="h-3.5 w-3.5 text-rose-600" />
                                                         Download PDF
                                                     </DropdownMenuItem>
-                                                    <DropdownMenuItem onClick={handleDownloadDOCX} className="cursor-pointer">
+                                                    <DropdownMenuItem onClick={handleDownloadDOCX} className="cursor-pointer gap-2">
+                                                        <Download className="h-3.5 w-3.5 text-blue-600" />
                                                         Download DOCX
                                                     </DropdownMenuItem>
                                                 </DropdownMenuContent>
