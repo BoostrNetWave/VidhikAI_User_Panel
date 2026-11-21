@@ -20,7 +20,6 @@ import {
     CheckCircle2, 
     ArrowLeft, 
     ShieldCheck, 
-    Sparkles, 
     Clock, 
     FileText,
     HelpCircle,
@@ -131,7 +130,7 @@ export default function ContactUs() {
                 {/* Header */}
                 <div className="mb-10 text-left">
                     <div className="inline-flex items-center gap-2 bg-primary/10 text-primary px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider mb-3">
-                        <Sparkles className="h-3.5 w-3.5" />
+                        <ShieldCheck className="h-3.5 w-3.5" />
                         Enterprise & Custom Billing Solutions
                     </div>
                     <h1 className="text-3xl md:text-4xl font-extrabold text-foreground tracking-tight">

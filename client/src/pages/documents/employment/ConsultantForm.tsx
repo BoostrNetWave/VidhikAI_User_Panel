@@ -4,7 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Building2, User, Briefcase, DollarSign, Gavel, Calendar, Sparkles } from "lucide-react";
+import { Building2, User, Briefcase, DollarSign, Gavel, Calendar } from "lucide-react";
 
 interface ConsultantFormProps {
     formData: any;
@@ -53,7 +53,6 @@ export const ConsultantForm: React.FC<ConsultantFormProps> = ({ formData, handle
                     onClick={fillDummyData}
                     className="gap-2 text-primary border-primary/20 hover:bg-secondary"
                 >
-                    <Sparkles className="h-4 w-4" />
                     Fill Dummy Data
                 </Button>
             </div>

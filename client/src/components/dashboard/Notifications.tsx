@@ -24,8 +24,7 @@ import {
     Check, 
     ExternalLink, 
     Loader2, 
-    Clock, 
-    Sparkles 
+    Clock 
 } from "lucide-react"
 import { useState, useEffect, useCallback } from "react"
 import { useNavigate } from "react-router-dom"

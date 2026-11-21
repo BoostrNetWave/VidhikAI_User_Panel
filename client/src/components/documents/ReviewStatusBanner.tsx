@@ -10,7 +10,6 @@ import {
     CheckCircle2, 
     FileText, 
     Download, 
-    Sparkles, 
     Loader2, 
     ArrowRight,
     ExternalLink,
@@ -191,7 +190,7 @@ export function ReviewStatusBanner({
                 <CardContent className="p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                     <div className="flex items-start gap-3">
                         <div className="h-10 w-10 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 mt-0.5">
-                            <Sparkles className="h-5 w-5 animate-spin text-white" />
+                            <Clock className="h-5 w-5 animate-pulse text-white" />
                         </div>
                         <div>
                             <div className="flex items-center gap-2 flex-wrap">

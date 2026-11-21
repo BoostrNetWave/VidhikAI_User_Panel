@@ -35,7 +35,6 @@ import {
     ChevronsLeft,
     ChevronsRight,
     Upload,
-    Sparkles,
     FileEdit,
     Save,
     CheckCircle2,
@@ -887,7 +886,7 @@ export default function MyDocuments() {
                                                             onClick={() => handleReviewDocument(doc)}
                                                             className="hover:text-primary hover:bg-primary/10"
                                                         >
-                                                            <Sparkles className="h-4 w-4 text-primary" />
+                                                            <FileText className="h-4 w-4 text-primary" />
                                                         </Button>
                                                         <Button
                                                             variant="ghost"
@@ -1196,7 +1195,7 @@ export default function MyDocuments() {
                                         className="gap-1.5 text-xs text-primary border-primary/30 hover:bg-primary/10 h-8"
                                         onClick={() => handleReviewDocument(selectedDoc)}
                                     >
-                                        <Sparkles className="h-3.5 w-3.5" />
+                                        <FileText className="h-3.5 w-3.5" />
                                         Review with AI
                                     </Button>
                                     <Button

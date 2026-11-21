@@ -13,7 +13,6 @@ import {
     Gavel,
     FileText,
     BookOpen,
-    Sparkles,
     Loader2,
     Bookmark,
     Settings,
@@ -1142,7 +1141,7 @@ export default function LegalResearchPage() {
                                                 <p className="text-sm text-gray-500 leading-relaxed line-clamp-2 mb-8">{record.description}</p>
                                                 <div className="mt-auto flex items-center justify-between border-t border-gray-50 pt-6">
                                                     <div className="flex items-center gap-2 text-[10px] font-black text-gray-400 uppercase tracking-widest">
-                                                        <Sparkles className="h-3 w-3" />
+                                                        <CheckCircle2 className="h-3 w-3" />
                                                         AI Verified
                                                     </div>
                                                     <Button variant="ghost" size="sm" className="rounded-xl font-bold p-0 group-hover:text-primary">
@@ -1342,7 +1341,7 @@ export default function LegalResearchPage() {
                                                 {extractCitations(m.content).length > 0 && (
                                                     <div className="mt-7 p-4 sm:p-5 bg-slate-50/90 border border-slate-200/90 rounded-xl space-y-3">
                                                         <div className="flex items-center gap-2 text-primary">
-                                                            <Sparkles className="h-4 w-4 shrink-0 text-primary" />
+                                                            <BookOpen className="h-4 w-4 shrink-0 text-primary" />
                                                             <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700">Key Legal Citations</h4>
                                                         </div>
                                                         <ul className="space-y-2">

@@ -18,7 +18,6 @@ import {
   ExternalLink,
   RotateCcw,
   CheckCircle2,
-  Sparkles,
   ArrowUp,
   ArrowDown,
   Globe,
@@ -541,7 +540,7 @@ export const AdminPagesManager: React.FC<AdminPagesManagerProps> = ({ configs, o
           {/* Quick Info Box */}
           <Card className="border-border bg-muted/40 p-4 rounded-xl space-y-2">
             <div className="flex items-center gap-2 text-xs font-bold text-foreground">
-              <Sparkles className="h-3.5 w-3.5 text-primary" />
+              <CheckCircle2 className="h-3.5 w-3.5 text-primary" />
               <span>Instant Zero-Downtime Updates</span>
             </div>
             <p className="text-[11px] text-muted-foreground leading-relaxed">

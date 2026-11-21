@@ -6,7 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Building2, Calendar, Sparkles, Scale, UserCheck, Shield, Award, FileText, Tag, DollarSign, Store, Globe } from "lucide-react";
+import { Building2, Calendar, Scale, UserCheck, Shield, Award, FileText, Tag, DollarSign, Store, Globe } from "lucide-react";
 
 interface TrademarkLicenseFormProps {
     formData: any;
@@ -88,7 +88,6 @@ const TrademarkLicenseForm: React.FC<TrademarkLicenseFormProps> = ({
                     onClick={fillDummyData}
                     className="flex items-center gap-2 bg-white hover:bg-zinc-50 text-zinc-700 border-zinc-200 dark:bg-slate-800 dark:text-zinc-300 dark:border-slate-600 dark:hover:bg-slate-700 shadow-sm transition-all"
                 >
-                    <Sparkles className="w-4 h-4 text-amber-500" />
                     Auto-Fill Demo Data
                 </Button>
             </div>

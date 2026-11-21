@@ -37,7 +37,6 @@ import {
     Download,
     Eye,
     Upload,
-    Sparkles,
     RefreshCw,
     Calendar,
     ChevronRight,
@@ -247,7 +246,7 @@ export function AdminDocumentReviews() {
                 <Card className="rounded-2xl border bg-card p-4 cursor-pointer hover:border-blue-300 transition-colors" onClick={() => setStatusFilter('in_review')}>
                     <div className="flex items-center justify-between">
                         <span className="text-xs font-semibold text-blue-600">In Review (Paid ₹300)</span>
-                        <Sparkles className="h-4 w-4 text-blue-500" />
+                        <Clock className="h-4 w-4 text-blue-500" />
                     </div>
                     <div className="text-2xl font-extrabold text-blue-700 mt-2">{stats.inReview}</div>
                 </Card>
@@ -521,7 +520,7 @@ export function AdminDocumentReviews() {
                                 <Card className="border-blue-300 bg-blue-50/40 rounded-2xl p-5 shadow-xs space-y-4">
                                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-blue-200/60 pb-3">
                                         <div className="flex items-center gap-2">
-                                            <Sparkles className="h-5 w-5 text-blue-600" />
+                                            <FileText className="h-5 w-5 text-blue-600" />
                                             <div>
                                                 <h3 className="font-bold text-sm text-foreground">Step 2: Lawyer Review &amp; Document Delivery</h3>
                                                 <p className="text-[11px] text-muted-foreground">Upload the amended contract file and summarize legal changes for the client.</p>
@@ -763,7 +762,7 @@ export function AdminDocumentReviews() {
                                                 <div dangerouslySetInnerHTML={{ __html: selectedRequest.reviewedContent }} />
                                             ) : (
                                                 <div className="py-8 text-center text-muted-foreground">
-                                                    <Sparkles className="h-6 w-6 text-indigo-500 mx-auto mb-2 animate-pulse" />
+                                                    <Clock className="h-6 w-6 text-indigo-500 mx-auto mb-2 animate-pulse" />
                                                     <p className="font-semibold text-sm text-foreground">Review Draft Not Delivered Yet</p>
                                                     <p className="text-xs">Upload an amended file or edit the text above and click deliver to publish the reviewed version.</p>
                                                 </div>

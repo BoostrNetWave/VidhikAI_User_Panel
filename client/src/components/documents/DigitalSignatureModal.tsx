@@ -17,7 +17,6 @@ import {
     RotateCcw, 
     ShieldCheck, 
     Check, 
-    Sparkles,
     AlignLeft,
     AlignCenter,
     AlignRight
@@ -600,7 +599,7 @@ export const DigitalSignatureModal: React.FC<DigitalSignatureModalProps> = ({
                         onClick={handleInsert}
                         className="text-xs h-9 gap-1.5 bg-primary hover:bg-primary/90 text-white font-semibold shadow-sm"
                     >
-                        <Sparkles className="h-3.5 w-3.5" />
+                        <Check className="h-3.5 w-3.5" />
                         Insert Digital Signature
                     </Button>
                 </DialogFooter>

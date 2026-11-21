@@ -4,7 +4,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { Building, FileText, Sparkles, Clock, MapPin, UserCheck, Shield } from "lucide-react";
+import { Building, FileText, Clock, MapPin, UserCheck, Shield } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 
 
@@ -52,7 +52,6 @@ const ShareholderResolutionForm: React.FC<ShareholderResolutionFormProps> = ({
             <div className="flex justify-between items-center bg-secondary/50 p-4 rounded-xl border border-border">
                 <div className="flex items-center gap-3">
                     <div className="p-2 bg-primary/90 rounded-lg">
-                        <Sparkles className="h-5 w-5 text-white" />
                     </div>
                     <div>
                         <h4 className="font-semibold text-foreground">Quick Fill</h4>

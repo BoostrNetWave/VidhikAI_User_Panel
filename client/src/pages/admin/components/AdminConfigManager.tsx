@@ -15,7 +15,6 @@ import {
   Plus,
   Trash2,
   Sliders,
-  Sparkles,
   DollarSign,
   Search,
   CheckCircle2,
@@ -600,7 +599,7 @@ export function AdminConfigManager({
               <Card className="border-border shadow-xs">
                 <CardHeader>
                   <CardTitle className="text-base font-bold flex items-center gap-2">
-                    <Sparkles className="h-4 w-4 text-primary" />
+                    <Sliders className="h-4 w-4 text-primary" />
                     Hero Section Text & CTAs
                   </CardTitle>
                   <CardDescription>Edit headlines, sub-descriptions, and CTA buttons for the landing page.</CardDescription>
@@ -770,7 +769,7 @@ export function AdminConfigManager({
 
                 <div className="p-3.5 bg-white/80 border-t border-slate-100 text-[10px] text-slate-500 flex items-center justify-between">
                   <span>Changes sync dynamically to production landing page upon saving.</span>
-                  <Sparkles className="h-4 w-4 text-purple-600" />
+                  <CheckCircle2 className="h-4 w-4 text-purple-600" />
                 </div>
               </Card>
             </div>
@@ -1507,7 +1506,7 @@ export function AdminConfigManager({
                       features: ['300 Monthly AI Credits', 'Full Document Review', 'Priority Support'],
                       gradient: 'from-blue-500 to-indigo-600',
                       popular: false,
-                      iconName: 'Sparkles',
+                      iconName: 'Shield',
                       cta: 'Choose Custom Plan',
                       disabled: false,
                       limits: { monthlyCredits: 300, maxChatWords: 10000, maxDocGenWords: 10000, maxDocReviewWords: 20000 }

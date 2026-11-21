@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Building2, Landmark, Sparkles, Users, Shield, Scale, Calendar, FileText } from 'lucide-react';
+import { Building2, Landmark, Users, Shield, Scale, Calendar, FileText } from 'lucide-react';
 
 interface ArticlesOfAssociationFormProps {
     formData: any;
@@ -63,7 +63,6 @@ const ArticlesOfAssociationForm: React.FC<ArticlesOfAssociationFormProps> = ({
                     onClick={fillDummyData}
                     className="gap-2 text-primary border-primary/20 hover:bg-secondary"
                 >
-                    <Sparkles className="h-4 w-4" />
                     Fill Dummy Data
                 </Button>
             </div>

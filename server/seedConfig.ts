@@ -63,7 +63,7 @@ const seedData = [
         value: [
             { num: "01", title: "Choose Legal Service", desc: "Select from document generation, contract review, or legal Q&A.", iconName: "Zap" },
             { num: "02", title: "Fill Simple Details", desc: "Provide basic information through our guided forms.", iconName: "FileText" },
-            { num: "03", title: "AI Generates Results", desc: "Get your document or legal answer instantly.", iconName: "Sparkles" }
+            { num: "03", title: "AI Generates Results", desc: "Get your document or legal answer instantly.", iconName: "FileText" }
         ],
         category: 'landing',
         description: 'JSON array of steps under the How It Works section'

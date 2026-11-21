@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Building, User, TrendingUp, Calendar, Sparkles } from "lucide-react";
+import { Building, User, TrendingUp, Calendar } from "lucide-react";
 
 interface ShareSubscriptionFormProps {
     formData: any;
@@ -39,7 +39,6 @@ export const ShareSubscriptionForm: React.FC<ShareSubscriptionFormProps> = ({ fo
                     onClick={fillDummyData}
                     className="gap-2 text-primary border-primary/20 hover:bg-secondary"
                 >
-                    <Sparkles className="h-4 w-4" />
                     Fill Dummy Data
                 </Button>
             </div>

@@ -5,7 +5,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { User, FileText, Globe, Sparkles, Scale, IndianRupee } from "lucide-react";
+import { User, FileText, Globe, Scale, IndianRupee } from "lucide-react";
 
 interface CopyrightAssignmentFormProps {
     formData: any;
@@ -56,7 +56,6 @@ export const CopyrightAssignmentForm: React.FC<CopyrightAssignmentFormProps> = (
                     onClick={fillDummyData}
                     className="gap-2 text-primary border-primary/20 hover:bg-secondary"
                 >
-                    <Sparkles className="h-4 w-4" />
                     Fill Dummy Data
                 </Button>
             </div>

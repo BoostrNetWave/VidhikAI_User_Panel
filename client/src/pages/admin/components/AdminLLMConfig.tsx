@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import { 
     Activity, BrainCircuit, KeyRound, Server, Zap, CheckCircle2, AlertCircle, RefreshCcw, 
     Eye, EyeOff, Play, Plus, Sliders, MessageSquare, Terminal, FileCode, Check, X, ShieldAlert,
-    RotateCcw, Save, Sparkles, HelpCircle
+    RotateCcw, Save, HelpCircle
 } from 'lucide-react';
 import { adminService } from '@/services/adminService';
 

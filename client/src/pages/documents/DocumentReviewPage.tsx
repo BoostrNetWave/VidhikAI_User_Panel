@@ -13,7 +13,6 @@ import {
     Activity,
     FileCheck,
     Maximize2,
-    Sparkles,
     Check,
     Info,
     X,
@@ -661,7 +660,7 @@ export default function DocumentReviewPage() {
                                                     </span>
                                                 </div>
                                                 <Button size="sm" variant="ghost" className="h-7 px-2.5 text-[11px] font-semibold text-primary group-hover:bg-primary group-hover:text-white rounded-lg gap-1 shrink-0">
-                                                    <Sparkles className="h-3 w-3" />
+                                                    <FileSearch className="h-3 w-3" />
                                                     Review
                                                 </Button>
                                             </div>
@@ -712,7 +711,7 @@ export default function DocumentReviewPage() {
                                 </div>
                                 <div className="flex gap-4">
                                     <div className="w-10 h-10 shrink-0 bg-secondary rounded-lg flex items-center justify-center text-primary">
-                                        <Sparkles className="h-5 w-5" />
+                                        <FileCheck className="h-5 w-5" />
                                     </div>
                                     <div className="space-y-1">
                                         <h4 className="font-semibold text-foreground text-sm">Clause Optimization</h4>
@@ -803,7 +802,7 @@ export default function DocumentReviewPage() {
                                         </div>
                                     </div>
                                     <Button size="sm" className="h-8 px-3 rounded-lg text-xs font-bold gap-1.5 shrink-0">
-                                        <Sparkles className="h-3.5 w-3.5" />
+                                        <FileSearch className="h-3.5 w-3.5" />
                                         Review This
                                     </Button>
                                 </div>
@@ -981,7 +980,7 @@ export default function DocumentReviewPage() {
                         <div className="p-10 relative z-10 space-y-6">
                             <div className="flex items-center gap-3">
                                 <div className="w-12 h-12 bg-primary-foreground/20 rounded-lg flex items-center justify-center backdrop-blur-md">
-                                    <Sparkles className="h-6 w-6 text-primary-foreground" />
+                                    <ShieldCheck className="h-6 w-6 text-primary-foreground" />
                                 </div>
                                 <h3 className="text-xl font-bold tracking-tight">Review of Your Document</h3>
                             </div>
@@ -1062,7 +1061,7 @@ export default function DocumentReviewPage() {
                                         {finding.suggestion && (
                                             <div className="bg-primary/5 p-4 rounded-xl border border-primary/10">
                                                 <div className="flex items-center gap-2 mb-1">
-                                                    <Sparkles className="h-3 w-3 text-primary" />
+                                                    <FileEdit className="h-3 w-3 text-primary" />
                                                     <p className="text-[10px] font-black text-primary uppercase tracking-widest">AI Suggestion & Improvement</p>
                                                 </div>
                                                 <p className="text-sm text-primary font-bold italic">"{finding.suggestion}"</p>
@@ -1701,7 +1700,7 @@ export default function DocumentReviewPage() {
                                                                                 <div className="rounded-xl border border-emerald-300/80 bg-emerald-50/80 p-3 space-y-2">
                                                                                     <div className="flex items-center justify-between">
                                                                                         <span className="text-[10px] font-black text-emerald-800 uppercase tracking-wider flex items-center gap-1">
-                                                                                            <Sparkles className="h-3.5 w-3.5 text-emerald-600" />
+                                                                                            <CheckCheck className="h-3.5 w-3.5 text-emerald-600" />
                                                                                             What it should be (AI Suggested Revision)
                                                                                         </span>
                                                                                         <Button
@@ -2159,7 +2158,7 @@ export default function DocumentReviewPage() {
                                                     <div className="rounded-xl border border-emerald-300 bg-emerald-50/80 p-3 space-y-2">
                                                         <div className="flex items-center justify-between">
                                                             <span className="text-[10px] font-black text-emerald-800 uppercase tracking-wider flex items-center gap-1">
-                                                                <Sparkles className="h-3 w-3 text-emerald-600" />
+                                                                <CheckCheck className="h-3 w-3 text-emerald-600" />
                                                                 What it should be
                                                             </span>
                                                             <Button
@@ -2266,7 +2265,7 @@ export default function DocumentReviewPage() {
                         {/* AI Rationale Box */}
                         <div className="bg-white border border-amber-200 rounded-2xl p-6 space-y-3 shadow-sm">
                             <div className="flex items-center gap-2 text-amber-900 font-bold text-xs uppercase tracking-widest">
-                                <Sparkles className="h-4 w-4 text-amber-600" />
+                                <ShieldCheck className="h-4 w-4 text-amber-600" />
                                 AI Evaluation & Rationale
                             </div>
                             <p className="text-gray-800 leading-relaxed text-sm md:text-base font-medium">

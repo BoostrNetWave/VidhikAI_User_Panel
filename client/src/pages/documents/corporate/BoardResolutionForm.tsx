@@ -5,7 +5,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
-import { Building, Users, FileText, Calendar, MapPin, Sparkles, UserCheck } from "lucide-react";
+import { Building, Users, FileText, Calendar, MapPin, UserCheck } from "lucide-react";
 
 interface BoardResolutionFormProps {
     formData: any;
@@ -52,7 +52,6 @@ export const BoardResolutionForm: React.FC<BoardResolutionFormProps> = ({
             <div className="flex justify-between items-center bg-secondary/50 p-4 rounded-xl border border-border">
                 <div className="flex items-center gap-3">
                     <div className="p-2 bg-primary/90 rounded-lg">
-                        <Sparkles className="h-5 w-5 text-white" />
                     </div>
                     <div>
                         <h4 className="font-semibold text-foreground">Quick Fill</h4>

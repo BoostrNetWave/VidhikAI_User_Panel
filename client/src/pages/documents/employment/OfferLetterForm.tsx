@@ -4,7 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { User, Briefcase, IndianRupee, Calendar, Sparkles, Building2 } from "lucide-react";
+import { User, Briefcase, IndianRupee, Calendar, Building2 } from "lucide-react";
 
 interface OfferLetterFormProps {
     formData: any;
@@ -51,7 +51,6 @@ export const OfferLetterForm: React.FC<OfferLetterFormProps> = ({
                     onClick={fillDummyData}
                     className="gap-2 text-primary border-primary/20 hover:bg-secondary"
                 >
-                    <Sparkles className="h-4 w-4" />
                     Fill Dummy Data
                 </Button>
             </div>

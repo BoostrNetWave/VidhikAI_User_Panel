@@ -6,7 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Building2, Calendar, Sparkles, UserCheck, FileText, Briefcase, ShieldCheck, ClipboardCheck, AlertCircle } from "lucide-react";
+import { Building2, Calendar, UserCheck, FileText, Briefcase, ShieldCheck, ClipboardCheck, AlertCircle } from "lucide-react";
 
 interface RelievingLetterFormProps {
     formData: any;
@@ -83,7 +83,6 @@ const RelievingLetterForm: React.FC<RelievingLetterFormProps> = ({
                     onClick={fillDummyData}
                     className="gap-2 text-primary border-primary/20 hover:bg-secondary"
                 >
-                    <Sparkles className="h-4 w-4" />
                     Fill Dummy Data
                 </Button>
             </div>

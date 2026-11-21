@@ -2,7 +2,7 @@ import React from 'react';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Building2, Home, Calendar, IndianRupee, Gavel, ShieldCheck, Sparkles } from "lucide-react";
+import { Building2, Home, Calendar, IndianRupee, Gavel, ShieldCheck } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 
 interface CommercialLeaseFormProps {
@@ -49,7 +49,6 @@ export const CommercialLeaseForm: React.FC<CommercialLeaseFormProps> = ({ formDa
                     onClick={fillDummyData}
                     className="gap-2 text-primary border-primary/20 hover:bg-secondary"
                 >
-                    <Sparkles className="h-4 w-4" />
                     Fill Dummy Data
                 </Button>
             </div>

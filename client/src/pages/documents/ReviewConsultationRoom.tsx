@@ -6,7 +6,7 @@ import {
     Video, Mic, MicOff, VideoOff, ScreenShare, PhoneOff, 
     FileText, ArrowLeft, Download, ShieldCheck, Clock, 
     Lock, RefreshCcw, User, Eye, X,
-    Sparkles, CheckCircle2, AlertCircle,
+    CheckCircle2, AlertCircle,
     Maximize2, Minimize2, PanelRightClose, PanelRightOpen, Shield,
     Wifi, Check
 } from 'lucide-react';
@@ -741,7 +741,7 @@ export default function ReviewConsultationRoom() {
                                     onClick={() => setActiveTab('notes')}
                                     className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 ${activeTab === 'notes' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-400 hover:text-white'}`}
                                 >
-                                    <Sparkles className="h-3.5 w-3.5" />
+                                    <FileText className="h-3.5 w-3.5" />
                                     <span>Review Summary</span>
                                 </button>
                             </div>
@@ -828,7 +828,7 @@ export default function ReviewConsultationRoom() {
                                     {/* Lawyer Review Summary */}
                                     <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-2">
                                         <div className="flex items-center gap-1.5 text-xs font-bold text-indigo-400 uppercase tracking-wider">
-                                            <Sparkles className="h-3.5 w-3.5" />
+                                            <FileText className="h-3.5 w-3.5" />
                                             <span>Lawyer Review Summary &amp; Advice</span>
                                         </div>
                                         <p className="text-xs text-slate-300 whitespace-pre-wrap leading-relaxed">

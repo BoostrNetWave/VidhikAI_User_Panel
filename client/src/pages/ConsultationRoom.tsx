@@ -8,7 +8,7 @@ import {
     Video, Mic, MicOff, VideoOff, ScreenShare, PhoneOff, 
     FileText, ArrowLeft, Download, ShieldCheck, Clock, 
     Lock, RefreshCcw, Upload, File, User, Eye, ExternalLink, X,
-    ChevronRight, Sparkles, MessageSquare, CheckCircle2, AlertCircle,
+    ChevronRight, MessageSquare, CheckCircle2, AlertCircle,
     Maximize2, Minimize2, PanelRightClose, PanelRightOpen, Shield,
     Wifi
 } from 'lucide-react';

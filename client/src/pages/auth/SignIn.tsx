@@ -5,7 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
 import { toast } from "sonner"
 import { authService } from "@/services/authService"
-import { Eye, EyeOff, Loader2, Mail, Lock, Scale, Star, ShieldCheck, Sparkles } from "lucide-react"
+import { Eye, EyeOff, Loader2, Mail, Lock, Scale, Star, ShieldCheck } from "lucide-react"
 import logo from "@/assets/logo.png"
 
 import { Button } from "@/components/ui/button"

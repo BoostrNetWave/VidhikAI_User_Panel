@@ -14,7 +14,6 @@ import {
 import {
     Building,
     User,
-    Sparkles,
     IndianRupee,
     TrendingUp,
     Percent,
@@ -66,7 +65,6 @@ const ConvertibleNoteAgreementForm: React.FC<ConvertibleNoteAgreementFormProps> 
             <div className="flex justify-between items-center bg-secondary/50 p-4 rounded-xl border border-border">
                 <div className="flex items-center gap-3">
                     <div className="p-2 bg-primary/90 rounded-lg">
-                        <Sparkles className="h-5 w-5 text-white" />
                     </div>
                     <div>
                         <h4 className="font-semibold text-foreground">Quick Fill</h4>

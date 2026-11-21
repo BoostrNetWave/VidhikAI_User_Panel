@@ -17,7 +17,6 @@ import {
     Send, 
     ShieldCheck, 
     Clock, 
-    Sparkles, 
     Phone, 
     FileText, 
     AlertCircle, 
@@ -202,7 +201,7 @@ export function RequestLawyerReviewModal({
                     <div className="bg-indigo-50/70 border border-indigo-200/70 rounded-xl p-3.5 text-xs text-indigo-950 space-y-1.5">
                         <div className="flex items-center justify-between font-bold text-indigo-950">
                             <div className="flex items-center gap-1.5">
-                                <Sparkles className="h-4 w-4 text-indigo-600" />
+                                <ShieldCheck className="h-4 w-4 text-indigo-600" />
                                 How the Lawyer Review Workflow Works:
                             </div>
                             <span className="text-[11px] font-extrabold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">

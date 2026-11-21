@@ -6,7 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Building2, Calendar, Sparkles, UserCheck, Award, FileText, Briefcase, BookOpen, ShieldCheck } from "lucide-react";
+import { Building2, Calendar, UserCheck, Award, FileText, Briefcase, BookOpen, ShieldCheck } from "lucide-react";
 
 interface ExperienceLetterFormProps {
     formData: any;
@@ -72,7 +72,6 @@ const ExperienceLetterForm: React.FC<ExperienceLetterFormProps> = ({
                     onClick={fillDummyData}
                     className="gap-2 text-primary border-primary/20 hover:bg-secondary"
                 >
-                    <Sparkles className="h-4 w-4" />
                     Fill Dummy Data
                 </Button>
             </div>

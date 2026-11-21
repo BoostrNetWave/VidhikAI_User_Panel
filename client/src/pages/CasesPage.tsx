@@ -20,7 +20,6 @@ import {
     Video, 
     Download, 
     CheckCircle2, 
-    Sparkles, 
     Upload, 
     X, 
     HelpCircle,
@@ -476,7 +475,7 @@ export default function CasesPage() {
 
                             {/* AI Processing Note */}
                             <div className="bg-gradient-to-r from-primary/10 via-indigo-50 to-secondary/30 border border-primary/20 rounded-2xl p-4 flex items-start gap-3">
-                                <Sparkles className="w-5 h-5 text-primary shrink-0 mt-0.5" />
+                                <FileText className="w-5 h-5 text-primary shrink-0 mt-0.5" />
                                 <div className="text-xs text-slate-700 leading-relaxed">
                                     <span className="font-extrabold text-slate-900 block">AI Automated Case Summarization & Lawyer Matching</span>
                                     Upon submission, Vidhik AI will securely parse your uploaded document, generate an executive legal analysis, and highlight the case to verified advocates. Multiple lawyers will review and submit their approval.
@@ -717,7 +716,7 @@ export default function CasesPage() {
                                                                     ? 'bg-amber-100 text-amber-700' 
                                                                     : 'bg-primary text-white shadow-xs'
                                                             }`}>
-                                                                {isNonLegal ? <AlertCircle className="w-4 h-4 text-amber-700" /> : <Sparkles className="w-4 h-4" />}
+                                                                {isNonLegal ? <AlertCircle className="w-4 h-4 text-amber-700" /> : <FileText className="w-4 h-4" />}
                                                             </div>
                                                             <div>
                                                                 <h4 className={`font-extrabold text-sm ${isNonLegal ? 'text-amber-950' : 'text-slate-900'}`}>
@@ -736,7 +735,7 @@ export default function CasesPage() {
                                                                 className="px-3 py-1.5 rounded-xl border border-slate-200 hover:border-primary/40 bg-white text-slate-700 hover:text-primary text-xs font-bold flex items-center gap-1.5 transition-all shadow-xs disabled:opacity-50"
                                                                 title="Re-run AI Document Analysis"
                                                             >
-                                                                <Sparkles className={`w-3.5 h-3.5 ${isReanalyzing ? 'animate-spin text-primary' : ''}`} />
+                                                                <Loader2 className={`w-3.5 h-3.5 ${isReanalyzing ? 'animate-spin text-primary' : ''}`} />
                                                                 <span>{isReanalyzing ? 'Analyzing...' : 'Re-analyze with AI'}</span>
                                                             </button>
                                                             {selectedCase.aiRecommendedSpecialization && (
@@ -1152,7 +1151,7 @@ export default function CasesPage() {
 
                                                                         {isAiMatch && selectedCase.aiRecommendationReason && (
                                                                             <div className="bg-primary/10 border border-primary/20 rounded-xl p-2.5 text-xs text-primary font-semibold flex items-center gap-2">
-                                                                                <Sparkles className="w-4 h-4 shrink-0" />
+                                                                                <FileText className="w-4 h-4 shrink-0" />
                                                                                 <span><strong>Why AI Recommends:</strong> {selectedCase.aiRecommendationReason}</span>
                                                                             </div>
                                                                         )}

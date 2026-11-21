@@ -5,7 +5,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Building2, Calendar, ClipboardCheck, Scale, Sparkles, Shield, Clock } from "lucide-react";
+import { Building2, Calendar, ClipboardCheck, Scale, Shield, Clock } from "lucide-react";
 
 interface MSAFormProps {
     formData: any;
@@ -60,7 +60,6 @@ export const MSAForm: React.FC<MSAFormProps> = ({
                     onClick={fillDummyData}
                     className="gap-2 text-primary border-primary/20 hover:bg-secondary"
                 >
-                    <Sparkles className="h-4 w-4" />
                     Fill Dummy Data
                 </Button>
             </div>

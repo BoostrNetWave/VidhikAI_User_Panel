@@ -6,7 +6,6 @@ import { Input } from '@/components/ui/input';
 import { 
     Briefcase, 
     Search, 
-    Sparkles, 
     Check, 
     CheckCircle2, 
     Clock, 
@@ -317,7 +316,7 @@ export function AdminCases({ cases = [], onRefresh }: AdminCasesProps) {
                                             }`}>
                                                 <div className="flex items-center justify-between">
                                                     <div className="flex items-center gap-2">
-                                                        {isNonLegal ? <AlertCircle className="w-4 h-4 text-amber-600" /> : <Sparkles className="w-4 h-4 text-primary" />}
+                                                        {isNonLegal ? <AlertCircle className="w-4 h-4 text-amber-600" /> : <FileText className="w-4 h-4 text-primary" />}
                                                         <span className={`text-xs font-extrabold ${isNonLegal ? 'text-amber-950' : 'text-foreground'}`}>
                                                             {isNonLegal ? '⚠️ Non-Legal Document Detected' : 'AI Legal Brief & Issue Summary'}
                                                         </span>

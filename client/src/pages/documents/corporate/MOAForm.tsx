@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Building2, FileText, Landmark, Users, Sparkles, MapPin, Globe } from 'lucide-react';
+import { Building2, FileText, Landmark, Users, MapPin, Globe } from 'lucide-react';
 
 interface MOAFormProps {
     formData: any;
@@ -55,7 +55,6 @@ const MOAForm: React.FC<MOAFormProps> = ({
                     onClick={fillDummyData}
                     className="gap-2 text-primary border-primary/20 hover:bg-secondary"
                 >
-                    <Sparkles className="h-4 w-4" />
                     Fill Dummy Data
                 </Button>
             </div>

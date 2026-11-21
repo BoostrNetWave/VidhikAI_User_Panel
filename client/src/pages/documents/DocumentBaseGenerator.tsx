@@ -3,7 +3,7 @@ import { useState, useRef, useEffect, ReactNode } from 'react';
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { ChevronDown, ChevronUp, Loader2, FileText, Download, Eye, Edit, Save, CheckCircle, CheckCircle2, PenTool, ShieldCheck, Gavel, Clock, Sparkles, AlertCircle, ArrowRight } from "lucide-react";
+import { ChevronDown, ChevronUp, Loader2, FileText, Download, Eye, Edit, Save, CheckCircle, CheckCircle2, PenTool, ShieldCheck, Gavel, Clock, AlertCircle, ArrowRight } from "lucide-react";
 import api from '@/lib/api';
 import { Document, Packer, Paragraph, TextRun } from 'docx';
 import { saveAs } from 'file-saver';
@@ -556,7 +556,7 @@ export default function DocumentBaseGenerator({
                                     {activeReviewRequest.status === 'completed' ? (
                                         <CheckCircle2 className="h-4 w-4" />
                                     ) : (
-                                        <Sparkles className="h-4 w-4" />
+                                        <Clock className="h-4 w-4" />
                                     )}
                                 </div>
                                 <div>
@@ -680,7 +680,7 @@ export default function DocumentBaseGenerator({
                                         ) : (
                                             <div className="p-12 text-center space-y-3">
                                                 <div className="h-12 w-12 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center mx-auto">
-                                                    <Sparkles className="h-6 w-6 animate-spin" />
+                                                    <Loader2 className="h-6 w-6 animate-spin" />
                                                 </div>
                                                 <h4 className="text-sm font-bold text-slate-800">Advocate Is Currently Reviewing</h4>
                                                 <p className="text-xs text-muted-foreground max-w-md mx-auto">
