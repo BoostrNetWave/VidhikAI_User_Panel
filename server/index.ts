@@ -22,6 +22,7 @@ import consultationRoutes from './routes/consultationRoutes';
 import subscriptionRoutes from './routes/subscriptionRoutes';
 import notificationRoutes from './routes/notificationRoutes';
 import documentReviewRoutes from './routes/documentReviewRoutes';
+import blogRoutes from './routes/blogRoutes';
 import SystemConfig from './models/SystemConfig';
 import { verifyEmailConfiguration } from './utils/emailService';
 
@@ -32,12 +33,13 @@ console.log("Final PORT used:", PORT);
 app.use(cors({
     origin: true, // Allow all origins in development
     credentials: true,
-    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization']
 }));
 app.use(helmet());
 app.use(morgan('dev'));
-app.use(express.json());
+app.use(express.json({ limit: '15mb' }));
+app.use(express.urlencoded({ extended: true, limit: '15mb' }));
 app.use(cookieParser());
 
 // Routes - Mounted with /api prefix as well as root & plural aliases for Nginx proxy compatibility
@@ -61,6 +63,7 @@ registerRoute('/payment', subscriptionRoutes);
 registerRoute('/payments', subscriptionRoutes);
 registerRoute('/notifications', notificationRoutes);
 registerRoute('/document-reviews', documentReviewRoutes);
+registerRoute('/blogs', blogRoutes);
 
 // Basic Route
 app.get('/api/health', (_req, res) => {
@@ -103,6 +106,11 @@ const handleServeFile = async (req: express.Request, res: express.Response) => {
             decodedFilename = decodeURIComponent(filename);
         } catch {}
 
+        const forceDownload = req.query.download === '1' || req.query.download === 'true';
+        const downloadName = typeof req.query.name === 'string' && req.query.name.trim()
+            ? path.basename(req.query.name.trim()).replace(/["\r\n]/g, '')
+            : decodedFilename;
+
         // 1. Check local directories on disk first
         for (const dir of uploadDirectories) {
             if (fs.existsSync(dir)) {
@@ -114,6 +122,7 @@ const handleServeFile = async (req: express.Request, res: express.Response) => {
                         res.setHeader('Access-Control-Allow-Origin', '*');
                         res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
                         res.setHeader('Cache-Control', 'public, max-age=86400');
+                        if (forceDownload) res.setHeader('Content-Disposition', `attachment; filename="${downloadName}"`);
                         return res.sendFile(fullPath);
                     }
                 }
@@ -128,6 +137,7 @@ const handleServeFile = async (req: express.Request, res: express.Response) => {
             res.setHeader('Access-Control-Allow-Origin', '*');
             res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
             res.setHeader('Cache-Control', 'public, max-age=86400');
+            if (forceDownload) res.setHeader('Content-Disposition', `attachment; filename="${downloadName}"`);
             if ((gridResult.fileDoc as any)?.length) {
                 res.setHeader('Content-Length', (gridResult.fileDoc as any).length);
             }

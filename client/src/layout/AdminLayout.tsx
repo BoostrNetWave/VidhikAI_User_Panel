@@ -16,7 +16,8 @@ import {
     FileText,
     Video,
     Search,
-    Cpu
+    Cpu,
+    BookOpen
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -70,6 +71,7 @@ export default function AdminLayout({ children, userNav }: AdminLayoutProps) {
     const adminLinks = [
         { path: '/admin', label: 'Admin Overview', icon: LayoutDashboard },
         { path: '/admin/content', label: 'Website Content', icon: Globe },
+        { path: '/admin/blogs', label: 'Blog Management', icon: BookOpen },
         { path: '/admin/pages', label: 'Footer & Legal Pages', icon: FileText },
         { path: '/admin/lawyers', label: 'Lawyer Approval', icon: Gavel },
         { path: '/admin/cases', label: 'Case Management', icon: Briefcase },
