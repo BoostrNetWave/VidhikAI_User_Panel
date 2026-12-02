@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router, Request, Response, NextFunction } from 'express';
 import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
@@ -38,6 +38,18 @@ const upload = multer({
     limits: { fileSize: 25 * 1024 * 1024 }
 });
 
+const handleSingleUpload = (req: Request, res: Response, next: NextFunction) => {
+    upload.single('file')(req, res, (err: any) => {
+        if (err) {
+            if (err.code === 'LIMIT_FILE_SIZE') {
+                return res.status(400).json({ message: 'File size exceeds 25 MB limit' });
+            }
+            return res.status(400).json({ message: err?.message || 'File upload failed' });
+        }
+        next();
+    });
+};
+
 // Public landing page routes
 router.get('/public', getPublicBlogs);
 router.get('/public/:slugOrId', getPublicBlogBySlugOrId);
@@ -47,6 +59,6 @@ router.get('/admin/all', protect, adminOnly, getAllBlogsAdmin);
 router.post('/admin', protect, adminOnly, createBlogAdmin);
 router.put('/admin/:id', protect, adminOnly, updateBlogAdmin);
 router.delete('/admin/:id', protect, adminOnly, deleteBlogAdmin);
-router.post('/admin/upload', protect, adminOnly, upload.single('file'), uploadBlogAssetAdmin);
+router.post('/admin/upload', protect, adminOnly, handleSingleUpload, uploadBlogAssetAdmin);
 
 export default router;

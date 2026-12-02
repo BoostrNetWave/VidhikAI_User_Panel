@@ -48,7 +48,8 @@ import {
     IBlogImage,
     IBlogArticleLink,
     IBlogAttachment,
-    resolveAdminAssetUrl
+    resolveAdminAssetUrl,
+    normalizeHtmlForAdminEditor
 } from '@/services/blogService';
 
 const PRESET_CATEGORIES = [
@@ -217,7 +218,7 @@ export function AdminBlogs() {
         setSlug(blog.slug || '');
         setSlugTouched(true);
         setExcerpt(blog.excerpt || '');
-        setContent(blog.content || '');
+        setContent(normalizeHtmlForAdminEditor(blog.content || ''));
         setHtmlSourceMode(false);
         const cat = blog.category || 'Legal Insights';
         if (PRESET_CATEGORIES.includes(cat)) {
@@ -238,6 +239,13 @@ export function AdminBlogs() {
         setStatus(blog.status === 'draft' ? 'draft' : 'published');
         setIsFeatured(Boolean(blog.isFeatured));
         setPublishedAtLocal(toDatetimeLocalValue(blog.publishedAt || blog.createdAt));
+        setNewImageUrl('');
+        setNewImageCaption('');
+        setNewLinkTitle('');
+        setNewLinkUrl('');
+        setNewLinkDesc('');
+        setNewAttName('');
+        setNewAttUrl('');
         setMode('editor');
     };
 
@@ -290,9 +298,16 @@ export function AdminBlogs() {
         []
     );
 
+    const MAX_FILE_BYTES = 25 * 1024 * 1024;
+
     const handleUploadCover = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
         if (!file) return;
+        if (file.size > MAX_FILE_BYTES) {
+            toast.error('Cover image must be 25 MB or smaller');
+            e.target.value = '';
+            return;
+        }
         try {
             setUploadingCover(true);
             const res = await blogService.uploadAsset(file);
@@ -309,6 +324,12 @@ export function AdminBlogs() {
     const handleUploadGalleryImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const files = Array.from(e.target.files || []);
         if (files.length === 0) return;
+        const oversized = files.find((f) => f.size > MAX_FILE_BYTES);
+        if (oversized) {
+            toast.error(`${oversized.name} exceeds the 25 MB limit`);
+            e.target.value = '';
+            return;
+        }
         try {
             setUploadingGallery(true);
             const uploadedItems: IBlogImage[] = [];
@@ -329,6 +350,12 @@ export function AdminBlogs() {
     const handleUploadAttachment = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const files = Array.from(e.target.files || []);
         if (files.length === 0) return;
+        const oversized = files.find((f) => f.size > MAX_FILE_BYTES);
+        if (oversized) {
+            toast.error(`${oversized.name} exceeds the 25 MB limit`);
+            e.target.value = '';
+            return;
+        }
         try {
             setUploadingAttachment(true);
             const uploadedItems: IBlogAttachment[] = [];
@@ -427,6 +454,30 @@ export function AdminBlogs() {
             return;
         }
 
+        // Auto-include any pending filled gallery/link/attachment inputs if admin forgot to click Add
+        const finalImages = [...images];
+        if (newImageUrl.trim()) {
+            finalImages.push({ url: newImageUrl.trim(), caption: newImageCaption.trim() });
+        }
+
+        const finalLinks = [...articleLinks];
+        if (newLinkTitle.trim() && newLinkUrl.trim()) {
+            let normalizedUrl = newLinkUrl.trim();
+            if (!/^https?:\/\//i.test(normalizedUrl) && !normalizedUrl.startsWith('/')) {
+                normalizedUrl = `https://${normalizedUrl}`;
+            }
+            finalLinks.push({ title: newLinkTitle.trim(), url: normalizedUrl, description: newLinkDesc.trim() });
+        }
+
+        const finalAttachments = [...attachments];
+        if (newAttName.trim() && newAttUrl.trim()) {
+            let normalizedAttUrl = newAttUrl.trim();
+            if (!/^https?:\/\//i.test(normalizedAttUrl) && !normalizedAttUrl.startsWith('/')) {
+                normalizedAttUrl = `https://${normalizedAttUrl}`;
+            }
+            finalAttachments.push({ name: newAttName.trim(), url: normalizedAttUrl, size: 0, mimeType: '' });
+        }
+
         const payload = {
             title: title.trim(),
             slug: slug.trim() || undefined,
@@ -435,9 +486,9 @@ export function AdminBlogs() {
             category: resolvedCategory,
             tags: tagsInput.split(',').map((t) => t.trim()).filter(Boolean),
             coverImage: coverImage.trim(),
-            images,
-            articleLinks,
-            attachments,
+            images: finalImages,
+            articleLinks: finalLinks,
+            attachments: finalAttachments,
             authorName: authorName.trim() || 'Vidhik AI Editorial Team',
             authorRole: authorRole.trim() || 'Legal Research Desk',
             readTime: readTime.trim() || estimateReadTime(content),
@@ -695,6 +746,7 @@ export function AdminBlogs() {
                                 ) : (
                                     <div className="blog-quill-wrapper rounded-lg overflow-hidden border border-input bg-background">
                                         <ReactQuill
+                                            key={editingId || 'new-blog'}
                                             ref={quillRef}
                                             theme="snow"
                                             value={content}
@@ -1159,8 +1211,8 @@ export function AdminBlogs() {
                                 </p>
                             )}
                             <div
-                                className="prose prose-sm sm:prose max-w-none dark:prose-invert"
-                                dangerouslySetInnerHTML={{ __html: content || '<p>No content written yet.</p>' }}
+                                className="prose prose-sm sm:prose max-w-none dark:prose-invert break-words [overflow-wrap:anywhere]"
+                                dangerouslySetInnerHTML={{ __html: normalizeHtmlForAdminEditor(content) || '<p>No content written yet.</p>' }}
                             />
                             {articleLinks.length > 0 && (
                                 <div className="p-4 rounded-xl border border-border bg-muted/30 space-y-2">

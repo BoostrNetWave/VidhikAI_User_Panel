@@ -53,6 +53,53 @@ function normalizeTags(tags: unknown): string[] {
     return [];
 }
 
+/**
+ * Normalize upload URLs so they always route through /api/uploads/<filename>,
+ * which Nginx proxies cleanly to Express/GridFS in production.
+ */
+export function normalizeUploadUrl(url?: string): string {
+    if (!url) return '';
+    const trimmed = String(url).trim();
+    if (!trimmed) return '';
+
+    // Rewrite relative /uploads/foo or /user/uploads/foo or /user/api/uploads/foo -> /api/uploads/foo
+    const relMatch = trimmed.match(/^\/(?:user\/)?(?:api\/)?uploads\/(.+)$/i);
+    if (relMatch) {
+        return `/api/uploads/${relMatch[1]}`;
+    }
+
+    // Rewrite absolute URLs pointing to user.vidhikai.com/uploads/... -> https://user.vidhikai.com/api/uploads/...
+    const absMatch = trimmed.match(/^(https?:\/\/[^/]+)\/(?:user\/)?uploads\/(.+)$/i);
+    if (absMatch && !absMatch[1].includes('/api')) {
+        return `${absMatch[1]}/api/uploads/${absMatch[2]}`;
+    }
+
+    return trimmed;
+}
+
+export function normalizeHtmlUploadUrls(html?: string): string {
+    if (!html) return '';
+    return String(html).replace(
+        /(src|href)=["']((?:https?:\/\/[^/"']+)?\/(?:user\/)?uploads\/[^"']+)["']/gi,
+        (_match, attr, rawUrl) => `${attr}="${normalizeUploadUrl(rawUrl)}"`
+    );
+}
+
+function normalizeBlogForResponse(blog: any) {
+    if (!blog) return blog;
+    return {
+        ...blog,
+        coverImage: normalizeUploadUrl(blog.coverImage),
+        content: normalizeHtmlUploadUrls(blog.content),
+        images: Array.isArray(blog.images)
+            ? blog.images.map((img: any) => ({ ...img, url: normalizeUploadUrl(img?.url) }))
+            : [],
+        attachments: Array.isArray(blog.attachments)
+            ? blog.attachments.map((att: any) => ({ ...att, url: normalizeUploadUrl(att?.url) }))
+            : []
+    };
+}
+
 function setNoCacheHeaders(res: Response) {
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
     res.setHeader('Pragma', 'no-cache');
@@ -90,7 +137,7 @@ export const getPublicBlogs = async (req: Request, res: Response) => {
         const categories = await BlogPost.distinct('category', { status: 'published' });
 
         res.json({
-            blogs,
+            blogs: blogs.map(normalizeBlogForResponse),
             categories: categories.filter(Boolean).sort()
         });
     } catch (error) {
@@ -106,17 +153,18 @@ export const getPublicBlogBySlugOrId = async (req: Request, res: Response) => {
         setNoCacheHeaders(res);
         const { slugOrId } = req.params;
 
+        // timestamps: false so incrementing view count does NOT overwrite updatedAt
         let blog = await BlogPost.findOneAndUpdate(
             { slug: slugOrId, status: 'published' },
             { $inc: { views: 1 } },
-            { new: true }
+            { new: true, timestamps: false }
         ).lean();
 
         if (!blog && /^[0-9a-fA-F]{24}$/.test(slugOrId)) {
             blog = await BlogPost.findOneAndUpdate(
                 { _id: slugOrId, status: 'published' },
                 { $inc: { views: 1 } },
-                { new: true }
+                { new: true, timestamps: false }
             ).lean();
         }
 
@@ -133,7 +181,10 @@ export const getPublicBlogBySlugOrId = async (req: Request, res: Response) => {
             .select('title slug excerpt category coverImage publishedAt readTime authorName')
             .lean();
 
-        res.json({ blog, related });
+        res.json({
+            blog: normalizeBlogForResponse(blog),
+            related: related.map(normalizeBlogForResponse)
+        });
     } catch (error) {
         console.error('[Blog] Error fetching single blog:', error);
         res.status(500).json({ message: 'Failed to load blog article' });
@@ -148,7 +199,7 @@ export const getAllBlogsAdmin = async (_req: Request, res: Response) => {
         const blogs = await BlogPost.find({})
             .sort({ publishedAt: -1, updatedAt: -1, createdAt: -1 })
             .lean();
-        res.json(blogs);
+        res.json(blogs.map(normalizeBlogForResponse));
     } catch (error) {
         console.error('[Blog] Error fetching admin blogs:', error);
         res.status(500).json({ message: 'Failed to load blogs for admin' });
@@ -189,33 +240,36 @@ export const createBlogAdmin = async (req: any, res: Response) => {
         const uniqueSlug = await ensureUniqueSlug(slug && String(slug).trim() ? slug : title);
         const cleanStatus = status === 'draft' ? 'draft' : 'published';
         const parsedPublishedAt = publishedAt ? new Date(publishedAt) : new Date();
+        const normalizedContent = normalizeHtmlUploadUrls(String(content));
 
         const created = await BlogPost.create({
             title: String(title).trim(),
             slug: uniqueSlug,
-            excerpt: buildExcerpt(excerpt, String(content)),
-            content: String(content),
+            excerpt: buildExcerpt(excerpt, normalizedContent),
+            content: normalizedContent,
             category: (category && String(category).trim()) || 'Legal Insights',
             tags: normalizeTags(tags),
-            coverImage: (coverImage && String(coverImage).trim()) || '',
-            images: Array.isArray(images) ? images.filter((img: any) => img?.url) : [],
+            coverImage: normalizeUploadUrl(coverImage),
+            images: Array.isArray(images)
+                ? images.filter((img: any) => img?.url).map((img: any) => ({ ...img, url: normalizeUploadUrl(img.url) }))
+                : [],
             articleLinks: Array.isArray(articleLinks)
                 ? articleLinks.filter((lnk: any) => lnk?.title && lnk?.url)
                 : [],
             attachments: Array.isArray(attachments)
-                ? attachments.filter((att: any) => att?.name && att?.url)
+                ? attachments.filter((att: any) => att?.name && att?.url).map((att: any) => ({ ...att, url: normalizeUploadUrl(att.url) }))
                 : [],
             authorName: (authorName && String(authorName).trim()) || req.user?.fullName || 'Vidhik AI Editorial Team',
             authorRole: (authorRole && String(authorRole).trim()) || 'Legal Research Desk',
-            authorAvatar: (authorAvatar && String(authorAvatar).trim()) || '',
-            readTime: (readTime && String(readTime).trim()) || computeReadTime(String(content)),
+            authorAvatar: normalizeUploadUrl(authorAvatar),
+            readTime: (readTime && String(readTime).trim()) || computeReadTime(normalizedContent),
             status: cleanStatus,
             isFeatured: Boolean(isFeatured),
             publishedAt: isNaN(parsedPublishedAt.getTime()) ? new Date() : parsedPublishedAt,
             createdBy: req.user?._id
         });
 
-        res.status(201).json(created);
+        res.status(201).json(normalizeBlogForResponse(created.toObject()));
     } catch (error: any) {
         console.error('[Blog] Error creating blog:', error);
         res.status(500).json({ message: error?.message || 'Failed to create blog post' });
@@ -269,7 +323,7 @@ export const updateBlogAdmin = async (req: Request, res: Response) => {
             if (!String(content).trim()) {
                 return res.status(400).json({ message: 'Blog content cannot be empty' });
             }
-            existing.content = String(content);
+            existing.content = normalizeHtmlUploadUrls(String(content));
             if (readTime === undefined || !String(readTime).trim()) {
                 existing.readTime = computeReadTime(existing.content);
             }
@@ -285,16 +339,20 @@ export const updateBlogAdmin = async (req: Request, res: Response) => {
             existing.tags = normalizeTags(tags);
         }
         if (coverImage !== undefined) {
-            existing.coverImage = String(coverImage).trim();
+            existing.coverImage = normalizeUploadUrl(String(coverImage));
         }
         if (images !== undefined && Array.isArray(images)) {
-            existing.images = images.filter((img: any) => img?.url);
+            existing.images = images
+                .filter((img: any) => img?.url)
+                .map((img: any) => ({ ...img, url: normalizeUploadUrl(img.url) }));
         }
         if (articleLinks !== undefined && Array.isArray(articleLinks)) {
             existing.articleLinks = articleLinks.filter((lnk: any) => lnk?.title && lnk?.url);
         }
         if (attachments !== undefined && Array.isArray(attachments)) {
-            existing.attachments = attachments.filter((att: any) => att?.name && att?.url);
+            existing.attachments = attachments
+                .filter((att: any) => att?.name && att?.url)
+                .map((att: any) => ({ ...att, url: normalizeUploadUrl(att.url) }));
         }
         if (authorName !== undefined) {
             existing.authorName = String(authorName).trim() || 'Vidhik AI Editorial Team';
@@ -303,7 +361,7 @@ export const updateBlogAdmin = async (req: Request, res: Response) => {
             existing.authorRole = String(authorRole).trim() || 'Legal Research Desk';
         }
         if (authorAvatar !== undefined) {
-            existing.authorAvatar = String(authorAvatar).trim();
+            existing.authorAvatar = normalizeUploadUrl(String(authorAvatar));
         }
         if (readTime !== undefined && String(readTime).trim()) {
             existing.readTime = String(readTime).trim();
@@ -311,7 +369,6 @@ export const updateBlogAdmin = async (req: Request, res: Response) => {
         if (status !== undefined) {
             const prevStatus = existing.status;
             existing.status = status === 'draft' ? 'draft' : 'published';
-            // If transitioning from draft -> published and no explicit date supplied, stamp current timestamp
             if (prevStatus === 'draft' && existing.status === 'published' && !publishedAt) {
                 existing.publishedAt = new Date();
             }
@@ -327,7 +384,7 @@ export const updateBlogAdmin = async (req: Request, res: Response) => {
         }
 
         await existing.save();
-        res.json(existing);
+        res.json(normalizeBlogForResponse(existing.toObject()));
     } catch (error: any) {
         console.error('[Blog] Error updating blog:', error);
         res.status(500).json({ message: error?.message || 'Failed to update blog post' });
@@ -361,7 +418,7 @@ export const uploadBlogAssetAdmin = async (req: any, res: Response) => {
         await saveFileToGridFS(req.file.filename, req.file.path, req.file.mimetype).catch(() => {});
 
         res.status(201).json({
-            url: `/uploads/${req.file.filename}`,
+            url: `/api/uploads/${req.file.filename}`,
             filename: req.file.filename,
             originalName: req.file.originalname,
             size: req.file.size,

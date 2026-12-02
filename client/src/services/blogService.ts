@@ -48,14 +48,33 @@ export type BlogPayload = Omit<IBlogPost, '_id' | 'views' | 'createdAt' | 'updat
 
 export function resolveAdminAssetUrl(url?: string): string {
     if (!url) return '';
-    if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('blob:') || url.startsWith('data:')) {
-        return url;
+    const trimmed = url.trim();
+    if (!trimmed) return '';
+
+    const apiEnv = import.meta.env.VITE_API_URL || '/api';
+    const apiOrigin = /^https?:\/\//i.test(apiEnv) ? apiEnv.replace(/\/(user\/)?api\/?$/, '') : '';
+
+    // Rewrite legacy /uploads/<file>, /user/uploads/<file>, /user/api/uploads/<file>, or /api/uploads/<file>
+    const relMatch = trimmed.match(/^\/(?:user\/)?(?:api\/)?uploads\/(.+)$/i);
+    if (relMatch) {
+        return `${apiOrigin}/api/uploads/${relMatch[1]}`;
     }
-    if (url.startsWith('/uploads/')) {
-        const apiBase = (import.meta.env.VITE_API_URL || '').replace(/\/api\/?$/, '');
-        return apiBase ? `${apiBase}${url}` : url;
+
+    // Rewrite full URL pointing to /uploads/... without /api/ prefix
+    const absMatch = trimmed.match(/^(https?:\/\/[^/]+)\/(?:user\/)?uploads\/(.+)$/i);
+    if (absMatch && !absMatch[1].includes('/api')) {
+        return `${absMatch[1]}/api/uploads/${absMatch[2]}`;
     }
-    return url;
+
+    return trimmed;
+}
+
+export function normalizeHtmlForAdminEditor(html?: string): string {
+    if (!html) return '';
+    return html.replace(
+        /(src|href)=["']((?:https?:\/\/[^/"']+)?\/(?:user\/)?uploads\/[^"']+)["']/gi,
+        (_match, attr, rawUrl) => `${attr}="${resolveAdminAssetUrl(rawUrl)}"`
+    );
 }
 
 export const blogService = {
