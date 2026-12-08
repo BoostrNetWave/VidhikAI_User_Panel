@@ -838,7 +838,7 @@ export default function BillingPlans() {
                                                                 <CheckCircle2 className="h-3 w-3 mr-1" /> Active
                                                             </Badge>
                                                             <Badge variant="secondary" className="text-[10px] font-bold">
-                                                                Test Mode (rzp_test_...)
+                                                                Live Mode (rzp_live_...)
                                                             </Badge>
                                                         </div>
                                                         <p className="text-xs text-muted-foreground mt-1 max-w-xl">
