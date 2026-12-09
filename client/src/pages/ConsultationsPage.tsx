@@ -186,6 +186,7 @@ export default function ConsultationsPage() {
                 await consultationService.payAndConfirm(idToPay, paymentResp);
                 toast.success("Payment successful! Consultation meeting scheduled.");
                 setIsPayingId(null);
+                setIsProcessingPayment(false);
                 fetchConsultations();
             };
 

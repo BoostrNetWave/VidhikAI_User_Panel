@@ -402,6 +402,14 @@ export default function MyDocuments() {
                                     margin-right: auto !important;
                                     text-align: left !important;
                                 }
+                                td .vidhik-signature-block,
+                                th .vidhik-signature-block,
+                                .vidhik-signature-block.in-slot {
+                                    min-width: 0 !important;
+                                    max-width: 100% !important;
+                                    margin-top: 8px !important;
+                                    margin-bottom: 4px !important;
+                                }
                                 .vidhik-signature-block img, .sig-img {
                                     max-height: 65px !important;
                                     max-width: 220px !important;
@@ -488,7 +496,7 @@ export default function MyDocuments() {
         }
     };
 
-    const handleInsertSignature = async (signatureHtml: string) => {
+    const handleInsertSignature = async (signatureHtml: string, targetSlotId?: string) => {
         let currentContent = selectedDoc?.content || editContent || '';
         if (quillRef.current && docModalMode === 'edit') {
             try {
@@ -498,23 +506,15 @@ export default function MyDocuments() {
             }
         }
 
-        // Guarantees replacement without creating duplicate signatures
-        const updatedHtml = applyOrReplaceSignature(currentContent, signatureHtml);
+        // Inserts into the exact detected signature slot (or replaces/appends cleanly)
+        const updatedHtml = applyOrReplaceSignature(currentContent, signatureHtml, { targetSlotId });
         setEditContent(updatedHtml);
         setSelectedDoc((prev: any) => prev ? { ...prev, content: updatedHtml } : prev);
 
         if (quillRef.current && docModalMode === 'edit') {
             try {
                 const editor = quillRef.current.getEditor();
-                const existingSig = editor.root.querySelector('.vidhik-signature-block');
-                if (existingSig) {
-                    const temp = document.createElement('div');
-                    temp.innerHTML = signatureHtml;
-                    const newEl = temp.firstElementChild;
-                    if (newEl) existingSig.replaceWith(newEl);
-                } else {
-                    editor.root.innerHTML = updatedHtml;
-                }
+                editor.root.innerHTML = updatedHtml;
             } catch (e) {
                 console.error("Failed to update Quill editor directly:", e);
             }
@@ -533,6 +533,8 @@ export default function MyDocuments() {
             } catch (err) {
                 console.error("Auto-save signature failed:", err);
             }
+        } else {
+            toast.success("Digital signature applied to document!");
         }
     };
 
@@ -1392,6 +1394,7 @@ export default function MyDocuments() {
                 isOpen={isSignatureModalOpen}
                 onClose={() => setIsSignatureModalOpen(false)}
                 onInsertSignature={handleInsertSignature}
+                documentContent={selectedDoc?.content || editContent || ''}
                 defaultName={selectedDoc?.formData?.signatory_name || selectedDoc?.formData?.employer_name || selectedDoc?.formData?.client_name || ''}
             />
 

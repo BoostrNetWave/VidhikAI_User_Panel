@@ -292,7 +292,7 @@ export const verifyReviewPayment = async (req: any, res: Response) => {
     try {
         const userId = req.user?._id;
         const { id } = req.params;
-        const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body;
+        const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body || {};
 
         const request = await DocumentReviewRequest.findById(id);
         if (!request) {
@@ -301,6 +301,14 @@ export const verifyReviewPayment = async (req: any, res: Response) => {
 
         if (request.userId.toString() !== userId.toString()) {
             return res.status(403).json({ success: false, message: 'Access denied' });
+        }
+
+        const isLiveMode = !razorpayService.getKeyId().startsWith('rzp_test_');
+        if (isLiveMode && (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Payment verification details required'
+            });
         }
 
         if (razorpay_order_id && razorpay_payment_id && razorpay_signature) {

@@ -286,6 +286,18 @@
     text-align: left !important;
 }
 
+td .vidhik-signature-block,
+th .vidhik-signature-block,
+.vidhik-signature-block.in-slot,
+.ql-editor td .vidhik-signature-block,
+.legal-preview-paper td .vidhik-signature-block,
+.legal-preview-paper .vidhik-signature-block.in-slot {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    margin-top: 8px !important;
+    margin-bottom: 4px !important;
+}
+
 /* Image containment inside Quill & Legal preview paper */
 .ql-editor img,
 .legal-preview-paper img {
@@ -386,4 +398,4 @@
     border-radius: 4px !important;
     margin-top: 6px !important;
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
-}
+}

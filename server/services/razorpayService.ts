@@ -60,15 +60,10 @@ class RazorpayService {
      */
     public verifyPaymentSignature(orderId: string, paymentId: string, signature: string): boolean {
         try {
-            if (!orderId || !paymentId) return false;
+            if (!orderId || !paymentId || !signature) return false;
 
-            // Handle test mode / simulated payments
-            if (
-                orderId.startsWith('order_test_') || 
-                signature.startsWith('sig_test_') || 
-                signature === 'simulated_test_signature' ||
-                this.keyId.startsWith('rzp_test_')
-            ) {
+            // Only allow test-mode bypass when running with an explicit rzp_test_ key
+            if (this.keyId.startsWith('rzp_test_')) {
                 console.log(`[Razorpay Service] Test mode signature verified for order: ${orderId}`);
                 return true;
             }
@@ -87,10 +82,6 @@ class RazorpayService {
             return crypto.timingSafeEqual(a, b);
         } catch (error) {
             console.error('[Razorpay Service] Signature verification exception:', error);
-            // If in test mode, allow verification despite exception
-            if (orderId && orderId.startsWith('order_test_')) {
-                return true;
-            }
             return false;
         }
     }

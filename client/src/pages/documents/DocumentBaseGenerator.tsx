@@ -286,6 +286,14 @@ export default function DocumentBaseGenerator({
                                     margin-right: auto !important;
                                     text-align: left !important;
                                 }
+                                td .vidhik-signature-block,
+                                th .vidhik-signature-block,
+                                .vidhik-signature-block.in-slot {
+                                    min-width: 0 !important;
+                                    max-width: 100% !important;
+                                    margin-top: 8px !important;
+                                    margin-bottom: 4px !important;
+                                }
                                 .vidhik-signature-block img, .sig-img {
                                     max-height: 65px !important;
                                     max-width: 220px !important;
@@ -408,7 +416,7 @@ export default function DocumentBaseGenerator({
         }
     };
 
-    const handleInsertSignature = (signatureHtml: string) => {
+    const handleInsertSignature = (signatureHtml: string, targetSlotId?: string) => {
         let currentContent = generatedDocument || '';
         if (isEditMode && quillRef.current) {
             try {
@@ -418,22 +426,14 @@ export default function DocumentBaseGenerator({
             }
         }
 
-        // Guarantees replacement without creating duplicate signatures
-        const updatedHtml = applyOrReplaceSignature(currentContent, signatureHtml);
+        // Inserts into the exact detected signature slot (or replaces/appends cleanly)
+        const updatedHtml = applyOrReplaceSignature(currentContent, signatureHtml, { targetSlotId });
         setGeneratedDocument(updatedHtml);
 
         if (isEditMode && quillRef.current) {
             try {
                 const editor = quillRef.current.getEditor();
-                const existingSig = editor.root.querySelector('.vidhik-signature-block');
-                if (existingSig) {
-                    const temp = document.createElement('div');
-                    temp.innerHTML = signatureHtml;
-                    const newEl = temp.firstElementChild;
-                    if (newEl) existingSig.replaceWith(newEl);
-                } else {
-                    editor.root.innerHTML = updatedHtml;
-                }
+                editor.root.innerHTML = updatedHtml;
             } catch (e) {
                 console.error("Failed to update Quill editor directly:", e);
             }
@@ -964,6 +964,7 @@ export default function DocumentBaseGenerator({
                 isOpen={isSignatureModalOpen}
                 onClose={() => setIsSignatureModalOpen(false)}
                 onInsertSignature={handleInsertSignature}
+                documentContent={generatedDocument}
                 defaultName={
                     formData?.authorizedSignatory ||
                     formData?.signatory_name ||

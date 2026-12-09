@@ -875,14 +875,6 @@ export default function CasesPage() {
                                                     <div className="flex items-center gap-2 w-full sm:w-auto">
                                                         <Button
                                                             disabled={isProcessingPayment}
-                                                            onClick={() => handleCheckoutPayment(selectedCase._id, true)}
-                                                            variant="outline"
-                                                            className="rounded-xl font-bold text-xs h-11 px-4 border-orange-300 text-orange-900 hover:bg-orange-100"
-                                                        >
-                                                            Test / Instant Pay
-                                                        </Button>
-                                                        <Button
-                                                            disabled={isProcessingPayment}
                                                             onClick={() => handleCheckoutPayment(selectedCase._id, false)}
                                                             className="rounded-xl font-bold text-xs h-11 px-6 bg-primary hover:bg-primary/90 text-white flex-1 sm:flex-none flex items-center justify-center gap-2 shadow-sm"
                                                         >

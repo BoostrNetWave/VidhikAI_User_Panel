@@ -271,6 +271,12 @@ export const payAndConfirmCase = async (req: any, res: Response): Promise<void> 
             return;
         }
 
+        const isLiveMode = !razorpayService.getKeyId().startsWith('rzp_test_');
+        if (isLiveMode && (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature)) {
+            res.status(400).json({ message: 'Razorpay payment verification details (order_id, payment_id, signature) are required in live mode' });
+            return;
+        }
+
         if (razorpay_order_id && razorpay_payment_id && razorpay_signature) {
             const isValid = razorpayService.verifyPaymentSignature(
                 razorpay_order_id,

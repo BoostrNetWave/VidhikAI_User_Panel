@@ -238,12 +238,22 @@ export const payAndConfirmConsultation = async (req: any, res: Response): Promis
         const { id } = req.params;
         const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body || {};
 
-        const consultation = await LiveConsultation.findOne({ _id: id, client: req.user._id, status: 'pending_payment' })
+        const consultation = await LiveConsultation.findOne({
+            _id: id,
+            client: req.user._id,
+            status: { $in: ['pending_payment', 'pending_lawyer_approval'] }
+        })
             .populate('lawyer', 'fullName email')
             .populate('client', 'fullName email');
 
         if (!consultation) {
             res.status(404).json({ message: 'Consultation not found or not ready for payment' });
+            return;
+        }
+
+        const isLiveMode = !razorpayService.getKeyId().startsWith('rzp_test_');
+        if (isLiveMode && (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature)) {
+            res.status(400).json({ message: 'Razorpay payment verification details (order_id, payment_id, signature) are required in live mode' });
             return;
         }
 
