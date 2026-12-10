@@ -370,3 +370,115 @@ export function applyOrReplaceSignature(
     doc.body.appendChild(newSigEl);
     return doc.body.innerHTML;
 }
+
+export interface PlacedSignatureField {
+    fieldId: string;
+    role: string;
+    label: string;
+    signerName: string;
+    signerEmail?: string;
+    isOwner: boolean;
+    xPercent: number;
+    yPercent: number;
+    pageNumber: number;
+    status: 'pending' | 'signed';
+    signatureHtml?: string;
+    verificationId?: string;
+    signingToken?: string;
+}
+
+function escapeAttr(val: string): string {
+    return (val || '')
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+}
+
+/**
+ * Extracts any previously placed .vidhik-sig-overlay fields from document HTML
+ * and returns the clean underlying base HTML without overlays.
+ */
+export function extractSignatureOverlays(html: string): {
+    baseHtml: string;
+    existingOverlays: PlacedSignatureField[];
+} {
+    if (!html || !html.trim() || typeof DOMParser === 'undefined') {
+        return { baseHtml: html || '', existingOverlays: [] };
+    }
+
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const overlays = doc.body.querySelectorAll('.vidhik-sig-overlay');
+    const existingOverlays: PlacedSignatureField[] = [];
+
+    overlays.forEach((el, idx) => {
+        const htmlEl = el as HTMLElement;
+        const leftStr = htmlEl.style.left || '10%';
+        const topStr = htmlEl.style.top || '80%';
+        const xPercent = parseFloat(leftStr) || 10;
+        const yPercent = parseFloat(topStr) || 80;
+        const status = (htmlEl.getAttribute('data-status') === 'signed' ? 'signed' : 'pending') as 'pending' | 'signed';
+
+        existingOverlays.push({
+            fieldId: htmlEl.getAttribute('data-field-id') || `field-${idx + 1}`,
+            role: htmlEl.getAttribute('data-role') || 'party',
+            label: htmlEl.getAttribute('data-label') || 'Signatory',
+            signerName: htmlEl.getAttribute('data-signer-name') || 'Signatory',
+            signerEmail: htmlEl.getAttribute('data-signer-email') || '',
+            isOwner: htmlEl.getAttribute('data-is-owner') === 'true',
+            xPercent,
+            yPercent,
+            pageNumber: parseInt(htmlEl.getAttribute('data-page') || '1', 10) || 1,
+            status,
+            signatureHtml: status === 'signed' ? htmlEl.innerHTML : undefined,
+        });
+        htmlEl.remove();
+    });
+
+    // Unwrap .vidhik-doc-canvas if present
+    const canvasWrapper = doc.body.querySelector('.vidhik-doc-canvas');
+    if (canvasWrapper) {
+        const parent = canvasWrapper.parentNode;
+        while (canvasWrapper.firstChild && parent) {
+            parent.insertBefore(canvasWrapper.firstChild, canvasWrapper);
+        }
+        canvasWrapper.remove();
+    }
+
+    return {
+        baseHtml: doc.body.innerHTML,
+        existingOverlays,
+    };
+}
+
+/**
+ * Renders document HTML wrapped in .vidhik-doc-canvas with all placed signature
+ * overlays positioned at their exact (xPercent, yPercent) coordinates.
+ */
+export function renderDocumentWithSignatureOverlays(
+    rawHtml: string,
+    fields: PlacedSignatureField[]
+): string {
+    const { baseHtml } = extractSignatureOverlays(rawHtml);
+    if (!fields || fields.length === 0) {
+        return baseHtml;
+    }
+
+    const overlayHtml = fields.map((field) => {
+        const inner =
+            field.status === 'signed' && field.signatureHtml
+                ? field.signatureHtml.replace(
+                    'class="vidhik-signature-block',
+                    'class="vidhik-signature-block in-slot'
+                )
+                : `<span class="vidhik-pending-field" style="display: block; border: 1.5px dashed #6366f1; background: rgba(238, 242, 255, 0.92); border-radius: 8px; padding: 8px 12px; min-width: 185px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
+                    <span style="display: block; font-size: 9.5px; font-weight: 700; color: #4338ca; text-transform: uppercase; letter-spacing: 0.4px;">Signature Required</span>
+                    <span style="display: block; font-size: 12px; font-weight: 600; color: #1e293b; margin-top: 2px;">${escapeAttr(field.signerName)}</span>
+                    <span style="display: block; font-size: 10.5px; color: #475569;">${escapeAttr(field.label)}</span>
+                </span>`;
+
+        return `<div class="vidhik-sig-overlay" data-field-id="${escapeAttr(field.fieldId)}" data-role="${escapeAttr(field.role)}" data-label="${escapeAttr(field.label)}" data-signer-name="${escapeAttr(field.signerName)}" data-signer-email="${escapeAttr(field.signerEmail || '')}" data-is-owner="${field.isOwner ? 'true' : 'false'}" data-status="${field.status}" data-page="${field.pageNumber}" style="position: absolute; left: ${field.xPercent.toFixed(2)}%; top: ${field.yPercent.toFixed(2)}%; z-index: 20; max-width: 280px;">${inner}</div>`;
+    }).join('');
+
+    return `<div class="vidhik-doc-canvas" style="position: relative; width: 100%;">${baseHtml}${overlayHtml}</div>`;
+}

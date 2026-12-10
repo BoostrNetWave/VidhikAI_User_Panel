@@ -23,6 +23,7 @@ import subscriptionRoutes from './routes/subscriptionRoutes';
 import notificationRoutes from './routes/notificationRoutes';
 import documentReviewRoutes from './routes/documentReviewRoutes';
 import blogRoutes from './routes/blogRoutes';
+import signatureRoutes from './routes/signatureRoutes';
 import SystemConfig from './models/SystemConfig';
 import { verifyEmailConfiguration } from './utils/emailService';
 
@@ -68,6 +69,7 @@ registerRoute('/payments', subscriptionRoutes);
 registerRoute('/notifications', notificationRoutes);
 registerRoute('/document-reviews', documentReviewRoutes);
 registerRoute('/blogs', blogRoutes);
+registerRoute('/signatures', signatureRoutes);
 
 // Basic Route
 app.get('/api/health', (_req, res) => {

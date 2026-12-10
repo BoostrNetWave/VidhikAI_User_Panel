@@ -55,6 +55,7 @@ import { Document, Packer, Paragraph, TextRun } from 'docx';
 import { saveAs } from 'file-saver';
 import { DocumentPreview, formatToLegalHtml } from '@/components/documents/DocumentPreview';
 import { DigitalSignatureModal } from '@/components/documents/DigitalSignatureModal';
+import { SignaturePlacementStudio } from '@/components/documents/SignaturePlacementStudio';
 import { applyOrReplaceSignature } from '@/lib/signatureUtils';
 import { documentReviewService, IDocumentReviewRequest } from '@/services/documentReviewService';
 import { ReviewStatusBanner } from '@/components/documents/ReviewStatusBanner';
@@ -409,6 +410,15 @@ export default function MyDocuments() {
                                     max-width: 100% !important;
                                     margin-top: 8px !important;
                                     margin-bottom: 4px !important;
+                                }
+                                .vidhik-doc-canvas {
+                                    position: relative !important;
+                                    width: 100% !important;
+                                }
+                                .vidhik-sig-overlay {
+                                    position: absolute !important;
+                                    z-index: 20 !important;
+                                    max-width: 280px !important;
                                 }
                                 .vidhik-signature-block img, .sig-img {
                                     max-height: 65px !important;
@@ -1389,13 +1399,28 @@ export default function MyDocuments() {
                 </DialogContent>
             </Dialog>
 
-            {/* Digital Signature Modal */}
-            <DigitalSignatureModal
+            {/* Custom Signature Placement & Multi-Party Studio */}
+            <SignaturePlacementStudio
                 isOpen={isSignatureModalOpen}
                 onClose={() => setIsSignatureModalOpen(false)}
-                onInsertSignature={handleInsertSignature}
+                documentId={selectedDoc?._id}
+                documentTitle={editTitle.trim() || selectedDoc?.title || 'Legal Document'}
+                documentType={selectedDoc?.documentType}
                 documentContent={selectedDoc?.content || editContent || ''}
-                defaultName={selectedDoc?.formData?.signatory_name || selectedDoc?.formData?.employer_name || selectedDoc?.formData?.client_name || ''}
+                formData={selectedDoc?.formData || {}}
+                defaultOwnerName={selectedDoc?.formData?.signatory_name || selectedDoc?.formData?.employer_name || selectedDoc?.formData?.client_name || ''}
+                onApplyDocumentHtml={(updatedHtml) => {
+                    setEditContent(updatedHtml);
+                    setSelectedDoc((prev: any) => prev ? { ...prev, content: updatedHtml } : prev);
+                    if (quillRef.current && docModalMode === 'edit') {
+                        try {
+                            quillRef.current.getEditor().root.innerHTML = updatedHtml;
+                        } catch {
+                            // ignore
+                        }
+                    }
+                    fetchDocuments();
+                }}
             />
 
             {/* Delete Confirmation Modal */}

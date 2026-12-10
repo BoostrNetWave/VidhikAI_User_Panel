@@ -54,6 +54,7 @@ import ConsultationRoom from './pages/ConsultationRoom'
 import MySupportTicketsPage from './pages/support/MySupportTicketsPage'
 import DocumentViewPage from './pages/DocumentViewPage'
 import ContactUs from './pages/ContactUs'
+import PublicSignDocument from './pages/documents/PublicSignDocument'
 
 import { useEffect } from 'react'
 import { getSocket, registerSocketUser, disconnectSocket } from './lib/socket'
@@ -130,6 +131,7 @@ function App() {
                 <Route path="/documents/reviews/:id/meet" element={<ReviewConsultationRoom />} />
                 <Route path="/documents/reviews/:id/consultation" element={<ReviewConsultationRoom />} />
                 <Route path="/documents/shared/:id" element={<DocumentReviewPage />} />
+                <Route path="/sign/:token" element={<PublicSignDocument />} />
                 <Route path="/workspace" element={<MyDocuments />} />
 
                 {/* Specific Document Generators */}

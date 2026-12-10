@@ -25,12 +25,23 @@ import {
 import { toast } from "sonner";
 import { detectSignatureSlots, SignatureSlot } from "@/lib/signatureUtils";
 
+export interface CapturedSignatureMeta {
+    signatoryName: string;
+    designation: string;
+    organization: string;
+    signingDate: string;
+    verificationId: string;
+}
+
 interface DigitalSignatureModalProps {
     isOpen: boolean;
     onClose: () => void;
-    onInsertSignature: (signatureHtml: string, targetSlotId?: string) => void;
+    onInsertSignature: (signatureHtml: string, targetSlotId?: string, meta?: CapturedSignatureMeta) => void;
     defaultName?: string;
+    defaultDesignation?: string;
     documentContent?: string;
+    hidePlacementSelector?: boolean;
+    submitLabel?: string;
 }
 
 type SignatureMode = 'draw' | 'type' | 'upload';
@@ -117,11 +128,14 @@ export const DigitalSignatureModal: React.FC<DigitalSignatureModalProps> = ({
     onClose,
     onInsertSignature,
     defaultName = '',
-    documentContent = ''
+    defaultDesignation = 'Authorized Signatory',
+    documentContent = '',
+    hidePlacementSelector = false,
+    submitLabel = 'Insert Digital Signature'
 }) => {
     const [mode, setMode] = useState<SignatureMode>('draw');
     const [signatoryName, setSignatoryName] = useState(defaultName || '');
-    const [designation, setDesignation] = useState('Authorized Signatory');
+    const [designation, setDesignation] = useState(defaultDesignation || 'Authorized Signatory');
     const [organization, setOrganization] = useState('');
     const [signingDate, setSigningDate] = useState(() => {
         const today = new Date();
@@ -160,6 +174,9 @@ export const DigitalSignatureModal: React.FC<DigitalSignatureModalProps> = ({
         if (!isOpen) return;
         if (defaultName && !signatoryName.trim()) {
             setSignatoryName(defaultName);
+        }
+        if (defaultDesignation) {
+            setDesignation(defaultDesignation);
         }
         if (detectedSlots.length > 0) {
             const firstBlank = detectedSlots.find((s) => s.type === 'placeholder-line');
@@ -400,7 +417,13 @@ export const DigitalSignatureModal: React.FC<DigitalSignatureModalProps> = ({
             </div>
         `.trim();
 
-        onInsertSignature(signatureBlockHtml, targetSlotId);
+        onInsertSignature(signatureBlockHtml, targetSlotId, {
+            signatoryName: cleanName,
+            designation: designation.trim(),
+            organization: organization.trim(),
+            signingDate,
+            verificationId
+        });
         onClose();
     };
 
@@ -652,7 +675,7 @@ export const DigitalSignatureModal: React.FC<DigitalSignatureModalProps> = ({
                     </div>
 
                     {/* Smart Placement Location Selector (when signature slots are detected in the document) */}
-                    {detectedSlots.length > 0 && (
+                    {!hidePlacementSelector && detectedSlots.length > 0 && (
                         <div className="space-y-2 pt-2 border-t">
                             <div className="flex items-center gap-1.5 text-xs font-semibold text-indigo-900">
                                 <MapPin className="h-3.5 w-3.5 text-indigo-600" />
@@ -766,7 +789,7 @@ export const DigitalSignatureModal: React.FC<DigitalSignatureModalProps> = ({
                         className="text-xs h-9 gap-1.5 bg-primary hover:bg-primary/90 text-white font-semibold shadow-sm"
                     >
                         <Check className="h-3.5 w-3.5" />
-                        Insert Digital Signature
+                        {submitLabel}
                     </Button>
                 </DialogFooter>
             </DialogContent>

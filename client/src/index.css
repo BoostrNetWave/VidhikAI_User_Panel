@@ -298,6 +298,24 @@ th .vidhik-signature-block,
     margin-bottom: 4px !important;
 }
 
+.vidhik-doc-canvas {
+    position: relative !important;
+    width: 100% !important;
+}
+
+.vidhik-sig-overlay {
+    position: absolute !important;
+    z-index: 20 !important;
+    max-width: 280px !important;
+}
+
+.vidhik-sig-overlay .vidhik-signature-block {
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+    min-width: 190px !important;
+    background: transparent !important;
+}
+
 /* Image containment inside Quill & Legal preview paper */
 .ql-editor img,
 .legal-preview-paper img {

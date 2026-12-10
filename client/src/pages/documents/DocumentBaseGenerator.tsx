@@ -18,6 +18,7 @@ import { DocumentPreview } from '@/components/documents/DocumentPreview';
 import { DocumentInfoBar } from '@/components/documents/DocumentInfoBar';
 import { DocumentSidebar } from '@/components/documents/DocumentSidebar';
 import { DigitalSignatureModal } from '@/components/documents/DigitalSignatureModal';
+import { SignaturePlacementStudio } from '@/components/documents/SignaturePlacementStudio';
 import { RequestLawyerReviewModal } from '@/components/documents/RequestLawyerReviewModal';
 import { ReviewStatusBanner } from '@/components/documents/ReviewStatusBanner';
 import { documentReviewService, IDocumentReviewRequest } from '@/services/documentReviewService';
@@ -63,6 +64,7 @@ export default function DocumentBaseGenerator({
     const [formData, setFormData] = useState(initialFormData);
     const [isSaving, setIsSaving] = useState(false);
     const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved'>('idle');
+    const [savedDocumentId, setSavedDocumentId] = useState<string | undefined>(undefined);
     const [isSignatureModalOpen, setIsSignatureModalOpen] = useState(false);
     const [isReviewModalOpen, setIsReviewModalOpen] = useState(false);
     const [activeReviewRequest, setActiveReviewRequest] = useState<IDocumentReviewRequest | null>(null);
@@ -294,6 +296,15 @@ export default function DocumentBaseGenerator({
                                     margin-top: 8px !important;
                                     margin-bottom: 4px !important;
                                 }
+                                .vidhik-doc-canvas {
+                                    position: relative !important;
+                                    width: 100% !important;
+                                }
+                                .vidhik-sig-overlay {
+                                    position: absolute !important;
+                                    z-index: 20 !important;
+                                    max-width: 280px !important;
+                                }
                                 .vidhik-signature-block img, .sig-img {
                                     max-height: 65px !important;
                                     max-width: 220px !important;
@@ -397,13 +408,24 @@ export default function DocumentBaseGenerator({
                 return;
             }
 
-            await api.post('/documents/save', {
-                userId,
-                title,
-                documentType,
-                content: generatedDocument,
-                formData
-            });
+            if (savedDocumentId) {
+                await api.put(`/documents/${savedDocumentId}`, {
+                    title,
+                    content: generatedDocument,
+                    status: 'final'
+                });
+            } else {
+                const saveRes = await api.post('/documents/save', {
+                    userId,
+                    title,
+                    documentType,
+                    content: generatedDocument,
+                    formData
+                });
+                if (saveRes.data?.data?._id) {
+                    setSavedDocumentId(saveRes.data.data._id);
+                }
+            }
 
             setSaveStatus('saved');
             setTimeout(() => setSaveStatus('idle'), 3000);
@@ -959,13 +981,16 @@ export default function DocumentBaseGenerator({
                 </div>
             )}
 
-            {/* Digital Signature Modal */}
-            <DigitalSignatureModal
+            {/* Custom Signature Placement & Multi-Party Studio */}
+            <SignaturePlacementStudio
                 isOpen={isSignatureModalOpen}
                 onClose={() => setIsSignatureModalOpen(false)}
-                onInsertSignature={handleInsertSignature}
+                documentId={savedDocumentId}
+                documentTitle={title}
+                documentType={documentType}
                 documentContent={generatedDocument}
-                defaultName={
+                formData={formData}
+                defaultOwnerName={
                     formData?.authorizedSignatory ||
                     formData?.signatory_name ||
                     formData?.signatoryName ||
@@ -978,6 +1003,18 @@ export default function DocumentBaseGenerator({
                     formData?.party2_signatory ||
                     ''
                 }
+                onApplyDocumentHtml={(updatedHtml, newDocId) => {
+                    setGeneratedDocument(updatedHtml);
+                    if (newDocId) setSavedDocumentId(newDocId);
+                    setSaveStatus('saved');
+                    if (isEditMode && quillRef.current) {
+                        try {
+                            quillRef.current.getEditor().root.innerHTML = updatedHtml;
+                        } catch {
+                            // ignore
+                        }
+                    }
+                }}
             />
 
             {/* Request Lawyer Review Modal */}
