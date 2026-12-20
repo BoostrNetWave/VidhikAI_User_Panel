@@ -747,7 +747,11 @@ export const uploadDocument = async (req: Request, res: Response) => {
             title: title || filename,
             documentType: documentType || 'uploaded-document',
             content: formattedContent,
-            formData: {},
+            formData: {
+                isUploaded: true,
+                source: 'manual_upload',
+                originalFilename: filename
+            },
             status: 'draft' // Default status
         });
 

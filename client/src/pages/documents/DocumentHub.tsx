@@ -114,15 +114,22 @@ export default function DocumentHub() {
             if (userId) {
                 const response = await api.get(`/documents/user/${userId}`);
                 if (response.data.success) {
-                    // Show ONLY generated documents (exclude uploaded & reviewed/analyzed documents)
+                    // Show ONLY AI-generated documents (exclude manual uploads & reviewed/analyzed documents)
                     const generatedOnly = (response.data.data || []).filter((doc: any) => {
                         const type = (doc.documentType || '').toLowerCase();
+                        const hasGeneratorInputs =
+                            doc.formData &&
+                            typeof doc.formData === 'object' &&
+                            Object.keys(doc.formData).length > 0;
                         return (
                             type &&
+                            type !== 'other' &&
                             type !== 'uploaded-document' &&
                             type !== 'reviewed-contract' &&
                             !type.startsWith('uploaded') &&
-                            !doc.formData?.isUploaded
+                            !doc.formData?.isUploaded &&
+                            doc.formData?.source !== 'manual_upload' &&
+                            hasGeneratorInputs
                         );
                     });
                     setRecentDocuments(generatedOnly.slice(0, 5));
