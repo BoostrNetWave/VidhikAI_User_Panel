@@ -33,9 +33,11 @@ import {
   CreditCard,
   Building2,
   Lock,
-  Tag
+  Tag,
+  Upload
 } from 'lucide-react';
 import { toast } from 'sonner';
+import api from '@/lib/api';
 import { adminService } from '@/services/adminService';
 
 interface AdminConfigManagerProps {
@@ -163,8 +165,17 @@ export function AdminConfigManager({
     statusText: 'All systems operational',
     linkedinUrl: 'https://www.linkedin.com/company/vidhik-ai/',
     instagramUrl: 'https://www.instagram.com/vidhik_ai/',
+    youtubeUrl: 'https://www.youtube.com/@vidhikai',
     twitterUrl: ''
   });
+
+  const [aboutTeamData, setAboutTeamData] = useState<any[]>([
+    { name: 'Nikhil Patra', role: 'CEO & FOUNDER', imageUrl: '', linkedin: 'https://www.linkedin.com/in/nikhil-patra?utm_source=share_via&utm_content=profile&utm_medium=member_android', github: 'https://github.com/nikhilpatra' },
+    { name: 'Lingaraj Senapati', role: 'Co-Founder & CTO', imageUrl: '', linkedin: 'https://www.linkedin.com/in/lingaraj-senapati?utm_source=share_via&utm_content=profile&utm_medium=member_android', github: 'https://github.com/lingaraj-senapati' },
+    { name: 'Sibsankar Samal', role: 'Lead Product Developer', imageUrl: '', linkedin: 'https://www.linkedin.com/in/sibsankarsamal?utm_source=share_via&utm_content=profile&utm_medium=member_android', github: 'https://github.com/sibsankarsamal' },
+    { name: 'Prasad Kale', role: 'Cloud & Deployment Lead', imageUrl: '', linkedin: 'https://www.linkedin.com/in/prasad-kale-163a21244?utm_source=share_via&utm_content=profile&utm_medium=member_android', github: 'https://github.com/prasad-kale' },
+  ]);
+  const [uploadingMemberIdx, setUploadingMemberIdx] = useState<number | null>(null);
 
   const [pricingPlans, setPricingPlans] = useState<any[]>([]);
   const [extraCreditPackages, setExtraCreditPackages] = useState<any[]>([]);
@@ -261,8 +272,14 @@ export function AdminConfigManager({
       statusText: getConfig('LANDING_FOOTER_STATUS_TEXT', 'All systems operational'),
       linkedinUrl: getConfig('LANDING_FOOTER_LINKEDIN', socs?.linkedin || 'https://www.linkedin.com/company/vidhik-ai/'),
       instagramUrl: getConfig('LANDING_FOOTER_INSTAGRAM', socs?.instagram || 'https://www.instagram.com/vidhik_ai/'),
+      youtubeUrl: getConfig('LANDING_FOOTER_YOUTUBE', socs?.youtube || 'https://www.youtube.com/@vidhikai'),
       twitterUrl: getConfig('LANDING_FOOTER_TWITTER', socs?.twitter || '')
     });
+
+    const savedTeam = getConfig('LANDING_ABOUT_TEAM');
+    if (Array.isArray(savedTeam) && savedTeam.length > 0) {
+      setAboutTeamData(JSON.parse(JSON.stringify(savedTeam)));
+    }
 
     const userPlans = getConfig('USER_PRICING_PLANS');
     if (Array.isArray(userPlans)) {
@@ -483,13 +500,16 @@ export function AdminConfigManager({
                   { key: 'LANDING_FOOTER_STATUS_TEXT', value: navFooterData.statusText, category: 'landing', description: 'System status indicator copy' },
                   { key: 'LANDING_FOOTER_LINKEDIN', value: navFooterData.linkedinUrl || '', category: 'landing', description: 'Footer LinkedIn Profile URL' },
                   { key: 'LANDING_FOOTER_INSTAGRAM', value: navFooterData.instagramUrl || '', category: 'landing', description: 'Footer Instagram Profile URL' },
+                  { key: 'LANDING_FOOTER_YOUTUBE', value: navFooterData.youtubeUrl || '', category: 'landing', description: 'Footer YouTube Channel URL' },
                   { key: 'LANDING_FOOTER_TWITTER', value: navFooterData.twitterUrl || '', category: 'landing', description: 'Footer Twitter Profile URL' },
                   { key: 'LANDING_FOOTER_SOCIALS', value: {
                       linkedin: navFooterData.linkedinUrl || '',
                       instagram: navFooterData.instagramUrl || '',
+                      youtube: navFooterData.youtubeUrl || '',
                       twitter: navFooterData.twitterUrl || ''
                     }, category: 'landing', description: 'Footer Social Media Links' },
 
+                  { key: 'LANDING_ABOUT_TEAM', value: aboutTeamData, category: 'landing', description: 'About Page Team & Developer Members' },
                   { key: 'LANDING_ANNOUNCEMENT_BANNER', value: landingBanner, category: 'landing', description: 'Top alert banner' }
                 ]);
               }}
@@ -573,7 +593,15 @@ export function AdminConfigManager({
                 subTabLanding === 'navfooter' ? 'bg-primary text-primary-foreground border-primary' : 'bg-surface border-border text-muted-foreground'
               }`}
             >
-              Navbar & Footer
+              Navbar &amp; Footer
+            </button>
+            <button
+              onClick={() => setSubTabLanding('about-team')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all border whitespace-nowrap ${
+                subTabLanding === 'about-team' ? 'bg-primary text-primary-foreground border-primary' : 'bg-surface border-border text-muted-foreground'
+              }`}
+            >
+              About Team ({aboutTeamData.length})
             </button>
             <button
               onClick={() => setSubTabLanding('lawyers')}
@@ -1473,7 +1501,15 @@ export function AdminConfigManager({
                         placeholder="https://www.instagram.com/vidhik_ai/" 
                       />
                     </div>
-                    <div className="space-y-1.5 md:col-span-2">
+                    <div className="space-y-1.5">
+                      <label className="text-xs font-bold text-foreground">YouTube Channel URL</label>
+                      <Input 
+                        value={navFooterData.youtubeUrl || ''} 
+                        onChange={e => setNavFooterData({ ...navFooterData, youtubeUrl: e.target.value })} 
+                        placeholder="https://www.youtube.com/@vidhikai" 
+                      />
+                    </div>
+                    <div className="space-y-1.5">
                       <label className="text-xs font-bold text-foreground">Twitter / X Profile URL (Optional)</label>
                       <Input 
                         value={navFooterData.twitterUrl || ''} 
@@ -1482,6 +1518,161 @@ export function AdminConfigManager({
                       />
                     </div>
                   </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* 1.6b About Team & Developers Manager */}
+          {subTabLanding === 'about-team' && (
+            <Card className="border-border bg-surface shadow-sm">
+              <CardHeader className="flex flex-row items-center justify-between gap-4">
+                <div>
+                  <CardTitle className="text-base">About Section — Team &amp; Developers</CardTitle>
+                  <CardDescription>
+                    Upload photos, edit names &amp; designations, or add extra team members shown on the About page.
+                  </CardDescription>
+                </div>
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => setAboutTeamData([...aboutTeamData, { name: 'New Team Member', role: 'Developer', imageUrl: '', linkedin: '', github: '' }])}
+                  className="gap-1.5 text-xs bg-zinc-900 hover:bg-zinc-800 text-white shrink-0"
+                >
+                  <Plus className="h-3.5 w-3.5" /> Add Team Member
+                </Button>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {aboutTeamData.map((member, idx) => (
+                    <div key={idx} className="p-4 rounded-xl border border-border bg-background space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-foreground">Member #{idx + 1}</span>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setAboutTeamData(aboutTeamData.filter((_, i) => i !== idx))}
+                          className="h-7 px-2 text-xs text-rose-600 hover:text-rose-700 hover:bg-rose-50"
+                        >
+                          <Trash2 className="h-3.5 w-3.5 mr-1" /> Remove
+                        </Button>
+                      </div>
+
+                      <div className="flex items-center gap-3">
+                        <div className="w-16 h-16 rounded-xl border border-border bg-muted overflow-hidden shrink-0 flex items-center justify-center">
+                          {member.imageUrl ? (
+                            <img
+                              src={member.imageUrl.startsWith('/api/uploads/') ? `${window.location.origin}${member.imageUrl}` : member.imageUrl}
+                              alt={member.name}
+                              className="w-full h-full object-cover object-top"
+                            />
+                          ) : (
+                            <User className="h-6 w-6 text-muted-foreground" />
+                          )}
+                        </div>
+                        <div className="flex-1 space-y-1.5">
+                          <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-zinc-300 bg-white hover:bg-slate-50 text-xs font-semibold cursor-pointer">
+                            <Upload className="h-3.5 w-3.5" />
+                            <span>{uploadingMemberIdx === idx ? 'Uploading...' : 'Upload Photo'}</span>
+                            <input
+                              type="file"
+                              accept="image/*"
+                              className="hidden"
+                              disabled={uploadingMemberIdx === idx}
+                              onChange={async (e) => {
+                                const file = e.target.files?.[0];
+                                if (!file) return;
+                                try {
+                                  setUploadingMemberIdx(idx);
+                                  const fd = new FormData();
+                                  fd.append('file', file);
+                                  const res = await api.post('/blogs/upload', fd, {
+                                    headers: { 'Content-Type': 'multipart/form-data' }
+                                  });
+                                  const url = res.data?.url || res.data?.data?.url;
+                                  if (url) {
+                                    const next = [...aboutTeamData];
+                                    next[idx] = { ...next[idx], imageUrl: url };
+                                    setAboutTeamData(next);
+                                    toast.success('Photo uploaded! Click Save All Changes to publish.');
+                                  }
+                                } catch {
+                                  toast.error('Failed to upload photo');
+                                } finally {
+                                  setUploadingMemberIdx(null);
+                                }
+                              }}
+                            />
+                          </label>
+                          <Input
+                            value={member.imageUrl || ''}
+                            onChange={e => {
+                              const next = [...aboutTeamData];
+                              next[idx] = { ...next[idx], imageUrl: e.target.value };
+                              setAboutTeamData(next);
+                            }}
+                            placeholder="Or paste photo URL..."
+                            className="h-8 text-xs"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2">
+                        <div className="space-y-1">
+                          <label className="text-[11px] font-bold">Full Name</label>
+                          <Input
+                            value={member.name || ''}
+                            onChange={e => {
+                              const next = [...aboutTeamData];
+                              next[idx] = { ...next[idx], name: e.target.value };
+                              setAboutTeamData(next);
+                            }}
+                            className="h-8 text-xs"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label className="text-[11px] font-bold">Designation / Role</label>
+                          <Input
+                            value={member.role || ''}
+                            onChange={e => {
+                              const next = [...aboutTeamData];
+                              next[idx] = { ...next[idx], role: e.target.value };
+                              setAboutTeamData(next);
+                            }}
+                            className="h-8 text-xs"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2">
+                        <div className="space-y-1">
+                          <label className="text-[11px] font-bold">LinkedIn URL</label>
+                          <Input
+                            value={member.linkedin || ''}
+                            onChange={e => {
+                              const next = [...aboutTeamData];
+                              next[idx] = { ...next[idx], linkedin: e.target.value };
+                              setAboutTeamData(next);
+                            }}
+                            className="h-8 text-xs"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label className="text-[11px] font-bold">GitHub URL</label>
+                          <Input
+                            value={member.github || ''}
+                            onChange={e => {
+                              const next = [...aboutTeamData];
+                              next[idx] = { ...next[idx], github: e.target.value };
+                              setAboutTeamData(next);
+                            }}
+                            className="h-8 text-xs"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </CardContent>
             </Card>
