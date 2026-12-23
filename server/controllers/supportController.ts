@@ -390,23 +390,18 @@ export const submitContactInquiry = async (req: any, res: Response) => {
             console.warn('[Contact Controller] Could not create ticket document:', dbErr);
         }
 
-        // 2. Dispatch emails
+        // 2. Dispatch emails (non-blocking failure if SMTP quota/config is pending; ticket is already saved)
         const adminSent = await sendEmail(officialEmail, adminSubject, adminHtml);
         await sendEmail(email, customerSubject, customerHtml).catch(() => false);
 
         if (!adminSent) {
-            const smtpErr = getLastEmailError();
-            return res.status(502).json({
-                success: false,
-                message: smtpErr
-                    ? `Inquiry saved, but email delivery failed: ${smtpErr}. Please also email support@vidhikai.com.`
-                    : 'Could not deliver your inquiry via SMTP right now. Please email support@vidhikai.com directly.'
-            });
+            console.warn('[Contact Controller] Ticket saved, but SMTP delivery failed:', getLastEmailError());
         }
 
         return res.json({
             success: true,
-            message: 'Your custom plan inquiry has been sent to our team. We will get back to you shortly!'
+            emailDelivered: adminSent,
+            message: 'Your inquiry has been received by VidhikAI. We will get back to you shortly!'
         });
     } catch (error: any) {
         console.error('[Contact Controller] Error processing contact inquiry:', error);

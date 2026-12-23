@@ -68,7 +68,7 @@ export const registerUser = async (req: Request, res: Response) => {
             // Send OTP via email using branded template
             const sent = await sendVerificationOTPEmail(email, fullName.trim(), otp);
             if (!sent) {
-                return res.status(502).json({
+                return res.status(500).json({
                     message: `Unable to send verification email (${getLastEmailError() || 'SMTP error'}). Please check SMTP settings or try again.`
                 });
             }
@@ -279,7 +279,7 @@ export const resendOTP = async (req: Request, res: Response) => {
 
         const sent = await sendVerificationOTPEmail(email, user.fullName || 'User', otp);
         if (!sent) {
-            return res.status(502).json({
+            return res.status(500).json({
                 message: `Failed to deliver OTP email (${getLastEmailError() || 'SMTP error'}).`
             });
         }
@@ -312,7 +312,7 @@ export const forgotPassword = async (req: Request, res: Response) => {
 
         const sent = await sendForgotPasswordOTPEmail(email, user.fullName || 'User', otp);
         if (!sent) {
-            return res.status(502).json({
+            return res.status(500).json({
                 message: `Failed to send reset email (${getLastEmailError() || 'SMTP error'}).`
             });
         }
