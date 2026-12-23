@@ -77,6 +77,24 @@ const userSchema = new mongoose.Schema({
     accountNumber: { type: String, default: "" },
     ifsc: { type: String, default: "" },
     upiId: { type: String, default: "" },
+    // Lawyer KYC & Verification Documents
+    barCouncilNumber: { type: String, default: "" },
+    aadharNumber: { type: String, default: "" },
+    panNumber: { type: String, default: "" },
+    verificationDocuments: {
+        barCouncilCert: { type: String, default: "" },
+        aadharCard: { type: String, default: "" },
+        panCard: { type: String, default: "" },
+        degreeCert: { type: String, default: "" },
+    },
+    verificationStatus: {
+        type: String,
+        enum: ['unsubmitted', 'pending_review', 'verified', 'rejected'],
+        default: 'unsubmitted'
+    },
+    verificationNotes: { type: String, default: "" },
+    verifiedAt: { type: Date, default: null },
+    termsAccepted: { type: Boolean, default: false },
     rating: { type: Number, default: 0 },
     reviews: { type: Number, default: 0 },
     casesWon: { type: Number, default: 0 },
@@ -85,6 +103,12 @@ const userSchema = new mongoose.Schema({
         type: String
     },
     otpExpires: {
+        type: Date
+    },
+    resetPasswordOTP: {
+        type: String
+    },
+    resetPasswordExpires: {
         type: Date
     },
     subscription: {

@@ -9,7 +9,7 @@ import DocumentModel from '../models/Document';
 import LiveConsultation from '../models/LiveConsultation';
 import LoginHistory from '../models/LoginHistory';
 import { emitToUser } from '../socket';
-import { sendEmail } from '../utils/emailService';
+import { sendEmail, resetEmailTransporter } from '../utils/emailService';
 import CreditService, { PLAN_CREDIT_ALLOCATIONS } from '../services/creditService';
 import UsageRecord from '../models/UsageRecord';
 import Transaction from '../models/Transaction';
@@ -128,6 +128,9 @@ export const updateConfig = async (req: Request, res: Response) => {
         );
 
         await syncToWebsiteContentCollection(key, value);
+        if (key === 'SMTP_CONFIG') {
+            resetEmailTransporter();
+        }
 
         res.json({ message: 'Configuration updated successfully', config });
     } catch (error) {
@@ -157,6 +160,9 @@ export const bulkUpdateConfigs = async (req: Request, res: Response) => {
                 { new: true, upsert: true }
             );
             await syncToWebsiteContentCollection(item.key, item.value);
+            if (item.key === 'SMTP_CONFIG') {
+                resetEmailTransporter();
+            }
             results.push(updated);
         }
 
@@ -195,17 +201,92 @@ export const approveLawyer = async (req: Request, res: Response) => {
     try {
         const lawyer = await User.findByIdAndUpdate(
             req.params.id,
-            { isApproved: true },
+            {
+                isApproved: true,
+                verificationStatus: 'verified',
+                verifiedAt: new Date(),
+                verificationNotes: ''
+            },
             { new: true }
-        );
+        ).select('-password');
 
         if (!lawyer) {
             return res.status(404).json({ message: 'Lawyer not found' });
         }
 
-        res.json({ message: 'Lawyer approved successfully', lawyer });
+        try {
+            await Notification.create({
+                userId: lawyer._id.toString(),
+                userRole: 'lawyer',
+                title: 'Profile Verified & Approved',
+                message: 'Your Bar Council & KYC documents have been verified. Your profile is now live to users on Vidhik AI.',
+                type: 'system',
+                link: '/profile'
+            });
+            await sendEmail(
+                lawyer.email,
+                'Vidhik AI - Advocate Profile Verified & Live',
+                `<div style="font-family: sans-serif; padding: 20px;">
+                    <h2>Congratulations, ${lawyer.fullName}!</h2>
+                    <p>Your advocate profile and KYC documents have been manually reviewed and approved by the Vidhik AI Compliance Team.</p>
+                    <p>Your profile is now visible to clients in the Vidhik AI directory and eligible for consultations and case assignments.</p>
+                </div>`
+            );
+        } catch (notifyErr) {
+            console.error('Non-fatal notification error on lawyer approval:', notifyErr);
+        }
+
+        res.json({ message: 'Lawyer approved and verified successfully', lawyer });
     } catch (error) {
         res.status(500).json({ message: 'Error approving lawyer' });
+    }
+};
+
+// @desc    Reject a lawyer's verification
+// @route   POST /api/admin/reject-lawyer/:id
+export const rejectLawyer = async (req: Request, res: Response) => {
+    try {
+        const reason = String(req.body?.reason || '').trim() || 'Submitted documents were incomplete or could not be verified.';
+        const lawyer = await User.findByIdAndUpdate(
+            req.params.id,
+            {
+                isApproved: false,
+                verificationStatus: 'rejected',
+                verificationNotes: reason
+            },
+            { new: true }
+        ).select('-password');
+
+        if (!lawyer) {
+            return res.status(404).json({ message: 'Lawyer not found' });
+        }
+
+        try {
+            await Notification.create({
+                userId: lawyer._id.toString(),
+                userRole: 'lawyer',
+                title: 'Verification Requires Attention',
+                message: `Your profile verification was not approved: ${reason}`,
+                type: 'system',
+                link: '/profile'
+            });
+            await sendEmail(
+                lawyer.email,
+                'Vidhik AI - Action Required on Advocate Verification',
+                `<div style="font-family: sans-serif; padding: 20px;">
+                    <h2>Verification Update for ${lawyer.fullName}</h2>
+                    <p>Our compliance team reviewed your advocate profile and could not approve it yet for the following reason:</p>
+                    <blockquote style="background:#f4f4f5;padding:12px;border-left:4px solid #18181b;">${reason}</blockquote>
+                    <p>Please update your documents or payout details in your Advocate Profile and re-submit for review.</p>
+                </div>`
+            );
+        } catch (notifyErr) {
+            console.error('Non-fatal notification error on lawyer rejection:', notifyErr);
+        }
+
+        res.json({ message: 'Lawyer verification rejected', lawyer });
+    } catch (error) {
+        res.status(500).json({ message: 'Error rejecting lawyer' });
     }
 };
 

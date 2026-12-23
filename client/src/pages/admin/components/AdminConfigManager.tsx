@@ -34,7 +34,9 @@ import {
   Building2,
   Lock,
   Tag,
-  Upload
+  Upload,
+  Mail,
+  Send
 } from 'lucide-react';
 import { toast } from 'sonner';
 import api from '@/lib/api';
@@ -53,12 +55,23 @@ export function AdminConfigManager({
   setEditingJsonConfig,
   onUpdate
 }: AdminConfigManagerProps) {
-  const [mainTab, setMainTab] = useState<'landing' | 'user' | 'lawyer'>('landing');
+  const [mainTab, setMainTab] = useState<'landing' | 'user' | 'lawyer' | 'smtp'>('landing');
   const [subTabLanding, setSubTabLanding] = useState('hero');
   const [searchQuery, setSearchQuery] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [publicLawyers, setPublicLawyers] = useState<any[]>([]);
   const [loadingLawyers, setLoadingLawyers] = useState(false);
+  const [smtpData, setSmtpData] = useState<any>({
+    host: 'smtp.gmail.com',
+    port: 465,
+    secure: true,
+    user: '',
+    pass: '',
+    from: ''
+  });
+  const [testSmtpEmail, setTestSmtpEmail] = useState('');
+  const [testingSmtp, setTestingSmtp] = useState(false);
+  const [smtpTestResult, setSmtpTestResult] = useState<{ success: boolean; message: string } | null>(null);
 
   // Helper to retrieve config by key
   const getConfig = (key: string, defaultValue: any = '') => {
@@ -276,6 +289,18 @@ export function AdminConfigManager({
       twitterUrl: getConfig('LANDING_FOOTER_TWITTER', socs?.twitter || '')
     });
 
+    const savedSmtp = getConfig('SMTP_CONFIG');
+    if (savedSmtp && typeof savedSmtp === 'object') {
+      setSmtpData({
+        host: savedSmtp.host || 'smtp.gmail.com',
+        port: Number(savedSmtp.port) || 465,
+        secure: savedSmtp.secure !== undefined ? Boolean(savedSmtp.secure) : true,
+        user: savedSmtp.user || '',
+        pass: savedSmtp.pass || '',
+        from: savedSmtp.from || ''
+      });
+    }
+
     const savedTeam = getConfig('LANDING_ABOUT_TEAM');
     if (Array.isArray(savedTeam) && savedTeam.length > 0) {
       setAboutTeamData(JSON.parse(JSON.stringify(savedTeam)));
@@ -436,6 +461,19 @@ export function AdminConfigManager({
           <Building2 className="h-4 w-4" />
           <span>3. Lawyer Panel & Chamber Console</span>
           <Badge variant="secondary" className="ml-1 text-[10px] bg-background/20">Consultations</Badge>
+        </button>
+
+        <button
+          onClick={() => setMainTab('smtp')}
+          className={`flex items-center gap-2 px-5 py-3 rounded-lg text-sm font-bold transition-all ${
+            mainTab === 'smtp'
+              ? 'bg-primary text-primary-foreground shadow-md'
+              : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'
+          }`}
+        >
+          <Mail className="h-4 w-4" />
+          <span>4. SMTP & Email Delivery</span>
+          <Badge variant="secondary" className="ml-1 text-[10px] bg-background/20">OTP & Mail</Badge>
         </button>
       </div>
 
@@ -2246,6 +2284,187 @@ export function AdminConfigManager({
                     onChange={e => setLawyerBanner({ ...lawyerBanner, message: e.target.value })}
                     placeholder="e.g. Weekly payout cycles occur every Friday for all completed milestones..."
                   />
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* PANEL 4: SMTP & EMAIL DELIVERY                                            */}
+      {/* ========================================================================= */}
+      {mainTab === 'smtp' && (
+        <div className="space-y-6 animate-in fade-in-50 duration-300">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-3">
+            <div>
+              <h3 className="text-lg font-bold text-foreground">Shared SMTP & Email Delivery Settings</h3>
+              <p className="text-xs text-muted-foreground">
+                Used dynamically by both User Panel and Lawyer Portal for Signup OTPs, Forgot Password, and Case Notifications. Overrides .env when set.
+              </p>
+            </div>
+            <Button
+              disabled={isSaving}
+              onClick={async () => {
+                setIsSaving(true);
+                try {
+                  await onUpdate('SMTP_CONFIG', {
+                    host: smtpData.host.trim(),
+                    port: Number(smtpData.port) || 465,
+                    secure: Boolean(smtpData.secure),
+                    user: smtpData.user.trim(),
+                    pass: smtpData.pass.trim(),
+                    from: smtpData.from.trim() || `"Vidhik AI" <${smtpData.user.trim()}>`
+                  });
+                  toast.success('SMTP configuration saved & transporter refreshed');
+                } catch {
+                  toast.error('Failed to save SMTP configuration');
+                } finally {
+                  setIsSaving(false);
+                }
+              }}
+              className="gap-2 bg-zinc-900 hover:bg-zinc-800 text-white"
+            >
+              <Save className="h-4 w-4" />
+              {isSaving ? 'Saving...' : 'Save SMTP Settings'}
+            </Button>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <Card className="border-border shadow-xs">
+              <CardHeader>
+                <CardTitle className="text-base font-bold flex items-center gap-2">
+                  <Mail className="h-4 w-4 text-primary" />
+                  SMTP Server Credentials
+                </CardTitle>
+                <CardDescription>
+                  If left blank, the backend automatically falls back to server .env SMTP_* variables.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-bold text-foreground">SMTP Host</label>
+                    <Input
+                      value={smtpData.host}
+                      onChange={e => setSmtpData({ ...smtpData, host: e.target.value })}
+                      placeholder="smtp.gmail.com"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-bold text-foreground">SMTP Port</label>
+                    <Input
+                      type="number"
+                      value={smtpData.port}
+                      onChange={e => {
+                        const port = Number(e.target.value);
+                        setSmtpData({ ...smtpData, port, secure: port === 465 });
+                      }}
+                      placeholder="465"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between p-3.5 border border-border rounded-xl bg-surface">
+                  <div>
+                    <h4 className="text-sm font-semibold text-foreground">Use SSL/TLS (Secure Port 465)</h4>
+                    <p className="text-xs text-muted-foreground">Enable for port 465; disable for STARTTLS on port 587</p>
+                  </div>
+                  <Switch
+                    checked={smtpData.secure === true}
+                    onCheckedChange={checked => setSmtpData({ ...smtpData, secure: checked })}
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-foreground">SMTP Username / Email</label>
+                  <Input
+                    value={smtpData.user}
+                    onChange={e => setSmtpData({ ...smtpData, user: e.target.value })}
+                    placeholder="noreply@yourdomain.com"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-foreground">SMTP Password / App Password</label>
+                  <Input
+                    type="password"
+                    value={smtpData.pass}
+                    onChange={e => setSmtpData({ ...smtpData, pass: e.target.value })}
+                    placeholder="Enter SMTP password or Gmail App Password"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-foreground">From Header (Optional)</label>
+                  <Input
+                    value={smtpData.from}
+                    onChange={e => setSmtpData({ ...smtpData, from: e.target.value })}
+                    placeholder='"Vidhik AI" <noreply@yourdomain.com>'
+                  />
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="border-border shadow-xs">
+              <CardHeader>
+                <CardTitle className="text-base font-bold flex items-center gap-2">
+                  <Send className="h-4 w-4 text-primary" />
+                  Live SMTP Diagnostics & Test Email
+                </CardTitle>
+                <CardDescription>
+                  Save your settings first, then send a real test email to verify delivery and check for provider errors (such as Gmail daily limits or auth failures).
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-foreground">Recipient Test Email</label>
+                  <div className="flex gap-2">
+                    <Input
+                      type="email"
+                      value={testSmtpEmail}
+                      onChange={e => setTestSmtpEmail(e.target.value)}
+                      placeholder="your-email@example.com"
+                    />
+                    <Button
+                      type="button"
+                      disabled={testingSmtp || !testSmtpEmail.trim()}
+                      onClick={async () => {
+                        setTestingSmtp(true);
+                        setSmtpTestResult(null);
+                        try {
+                          const res = await api.post('/auth/test-smtp', { email: testSmtpEmail.trim() });
+                          setSmtpTestResult({ success: true, message: res.data?.message || 'Test email sent successfully!' });
+                          toast.success('Test email delivered!');
+                        } catch (err: any) {
+                          const msg = err.response?.data?.error || err.response?.data?.message || 'SMTP test failed';
+                          setSmtpTestResult({ success: false, message: msg });
+                          toast.error(msg);
+                        } finally {
+                          setTestingSmtp(false);
+                        }
+                      }}
+                      className="bg-zinc-900 hover:bg-zinc-800 text-white shrink-0"
+                    >
+                      {testingSmtp ? 'Sending...' : 'Send Test Email'}
+                    </Button>
+                  </div>
+                </div>
+
+                {smtpTestResult && (
+                  <div className={`p-4 rounded-xl border text-xs font-medium ${
+                    smtpTestResult.success
+                      ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                      : 'bg-rose-50 border-rose-200 text-rose-800'
+                  }`}>
+                    <p className="font-bold mb-1">{smtpTestResult.success ? 'SMTP Delivery Succeeded' : 'SMTP Delivery Failed'}</p>
+                    <p className="break-words">{smtpTestResult.message}</p>
+                  </div>
+                )}
+
+                <div className="p-4 rounded-xl border border-amber-200 bg-amber-50/60 text-xs text-amber-900 space-y-1.5">
+                  <p className="font-bold">Important Gmail / SMTP Note:</p>
+                  <p>Free Gmail accounts have a strict 500/day sending limit (`550-5.4.5 Daily user sending limit exceeded`). For production reliability across Signup OTPs, Forgot Password, and Case Alerts, use a dedicated domain SMTP (e.g. Zoho Mail, Brevo, Amazon SES, Resend SMTP, or Google Workspace).</p>
                 </div>
               </CardContent>
             </Card>

@@ -3,7 +3,7 @@ import User from '../models/User';
 import LoginHistory from '../models/LoginHistory';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
-import { sendEmail, sendVerificationOTPEmail } from '../utils/emailService';
+import { sendEmail, sendVerificationOTPEmail, sendForgotPasswordOTPEmail, getLastEmailError } from '../utils/emailService';
 import CreditService from '../services/creditService';
 
 // Generate JWT Token
@@ -18,42 +18,60 @@ const generateToken = (id: string, userId: string, role: string) => {
 // @access  Public
 export const registerUser = async (req: Request, res: Response) => {
     try {
-        const { fullName, email, password, role } = req.body;
+        const { fullName, email: rawEmail, password, role, termsAccepted } = req.body;
+        const email = (rawEmail || '').trim().toLowerCase();
         console.log(`[REGISTER] Attempt for email: ${email}, role: ${role}`);
 
         if (!fullName || !email || !password) {
-            console.log(`[REGISTER] Missing fields`);
             return res.status(400).json({ message: 'Please provide all fields' });
         }
 
+        if (termsAccepted === false) {
+            return res.status(400).json({ message: 'You must agree to the Terms and Conditions to create an account.' });
+        }
+
         // Check if user exists
-        const userExists = await User.findOne({ email });
-        if (userExists) {
-            return res.status(400).json({ message: 'User already exists' });
+        const existingUser = await User.findOne({ email });
+        if (existingUser && existingUser.isVerified) {
+            return res.status(400).json({ message: 'An account with this email already exists.' });
         }
 
         // Generate OTP
         const otp = Math.floor(100000 + Math.random() * 900000).toString();
         const otpExpires = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
 
-        const user = await User.create({
-            userId: `user_${Date.now()}`,
-            fullName,
-            email,
-            password,
-            role: role || 'user',
-            isVerified: false,
-            verificationOTP: otp,
-            otpExpires
-        });
+        let user;
+        if (existingUser && !existingUser.isVerified) {
+            existingUser.fullName = fullName.trim();
+            existingUser.password = password;
+            existingUser.verificationOTP = otp;
+            existingUser.otpExpires = otpExpires;
+            existingUser.termsAccepted = true;
+            user = await existingUser.save();
+        } else {
+            user = await User.create({
+                userId: `user_${Date.now()}`,
+                fullName: fullName.trim(),
+                email,
+                password,
+                role: role || 'user',
+                isVerified: false,
+                termsAccepted: true,
+                verificationOTP: otp,
+                otpExpires
+            });
+        }
 
         if (user) {
-            console.log(`\n=========================================`);
             console.log(`🔑 [USER REGISTER] OTP for ${email}: ${otp}`);
-            console.log(`=========================================\n`);
 
             // Send OTP via email using branded template
-            await sendVerificationOTPEmail(email, fullName, otp);
+            const sent = await sendVerificationOTPEmail(email, fullName.trim(), otp);
+            if (!sent) {
+                return res.status(502).json({
+                    message: `Unable to send verification email (${getLastEmailError() || 'SMTP error'}). Please check SMTP settings or try again.`
+                });
+            }
 
             res.status(201).json({
                 message: 'Registration successful. Please check your email for verification code.',
@@ -247,7 +265,7 @@ export const verifyOTP = async (req: Request, res: Response) => {
 
 export const resendOTP = async (req: Request, res: Response) => {
     try {
-        const { email } = req.body;
+        const email = (req.body?.email || '').trim().toLowerCase();
         const user = await User.findOne({ email });
 
         if (!user) {
@@ -259,15 +277,94 @@ export const resendOTP = async (req: Request, res: Response) => {
         user.otpExpires = new Date(Date.now() + 10 * 60 * 1000);
         await user.save();
 
-        console.log(`\n=========================================`);
-        console.log(`🔑 [USER RESEND] OTP for ${email}: ${otp}`);
-        console.log(`=========================================\n`);
-
-        await sendVerificationOTPEmail(email, user.fullName || 'User', otp);
+        const sent = await sendVerificationOTPEmail(email, user.fullName || 'User', otp);
+        if (!sent) {
+            return res.status(502).json({
+                message: `Failed to deliver OTP email (${getLastEmailError() || 'SMTP error'}).`
+            });
+        }
 
         res.status(200).json({ message: 'OTP resent successfully' });
     } catch (error: any) {
         console.error('[RESEND OTP] Error:', error);
+        res.status(500).json({ message: 'Server Error' });
+    }
+};
+
+// @desc    Send password reset OTP to user email
+// @route   POST /api/auth/forgot-password
+export const forgotPassword = async (req: Request, res: Response) => {
+    try {
+        const email = (req.body?.email || '').trim().toLowerCase();
+        if (!email) {
+            return res.status(400).json({ message: 'Please enter your email address' });
+        }
+
+        const user = await User.findOne({ email });
+        if (!user) {
+            return res.status(404).json({ message: 'No account found with this email address' });
+        }
+
+        const otp = Math.floor(100000 + Math.random() * 900000).toString();
+        user.resetPasswordOTP = otp;
+        user.resetPasswordExpires = new Date(Date.now() + 10 * 60 * 1000);
+        await user.save();
+
+        const sent = await sendForgotPasswordOTPEmail(email, user.fullName || 'User', otp);
+        if (!sent) {
+            return res.status(502).json({
+                message: `Failed to send reset email (${getLastEmailError() || 'SMTP error'}).`
+            });
+        }
+
+        res.status(200).json({
+            success: true,
+            message: 'Password reset code sent to your email.'
+        });
+    } catch (error: any) {
+        console.error('[FORGOT PASSWORD] Error:', error);
+        res.status(500).json({ message: 'Server Error' });
+    }
+};
+
+// @desc    Verify reset OTP and set new password
+// @route   POST /api/auth/reset-password
+export const resetPassword = async (req: Request, res: Response) => {
+    try {
+        const email = (req.body?.email || '').trim().toLowerCase();
+        const { otp, newPassword } = req.body || {};
+
+        if (!email || !otp || !newPassword) {
+            return res.status(400).json({ message: 'Email, verification code, and new password are required' });
+        }
+        if (String(newPassword).length < 6) {
+            return res.status(400).json({ message: 'Password must be at least 6 characters' });
+        }
+
+        const user = await User.findOne({ email });
+        if (!user) {
+            return res.status(404).json({ message: 'User not found' });
+        }
+
+        if (!user.resetPasswordOTP || user.resetPasswordOTP !== String(otp).trim()) {
+            return res.status(400).json({ message: 'Invalid verification code' });
+        }
+        if (user.resetPasswordExpires && user.resetPasswordExpires < new Date()) {
+            return res.status(400).json({ message: 'Verification code has expired. Please request a new one.' });
+        }
+
+        user.password = newPassword; // pre-save hook hashes this automatically
+        user.resetPasswordOTP = undefined;
+        user.resetPasswordExpires = undefined;
+        user.isVerified = true;
+        await user.save();
+
+        res.status(200).json({
+            success: true,
+            message: 'Password reset successfully. You can now sign in with your new password.'
+        });
+    } catch (error: any) {
+        console.error('[RESET PASSWORD] Error:', error);
         res.status(500).json({ message: 'Server Error' });
     }
 };

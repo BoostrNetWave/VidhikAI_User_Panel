@@ -1,14 +1,16 @@
 import express from 'express';
-import { registerUser, loginUser, updateProfile, verifyOTP, resendOTP } from '../controllers/authController';
+import { registerUser, loginUser, updateProfile, verifyOTP, resendOTP, forgotPassword, resetPassword } from '../controllers/authController';
 
 const router = express.Router();
 
-import { getEmailConfig, verifyEmailConfiguration, sendEmail } from '../utils/emailService';
+import { getEmailConfig, verifyEmailConfiguration, sendEmail, getLastEmailError } from '../utils/emailService';
 
 router.post('/register', registerUser as any);
 router.post('/login', loginUser as any);
 router.post('/verify-otp', verifyOTP as any);
 router.post('/resend-otp', resendOTP as any);
+router.post('/forgot-password', forgotPassword as any);
+router.post('/reset-password', resetPassword as any);
 router.put('/profile', updateProfile as any);
 
 // Diagnostic test endpoint to verify SMTP credentials in production
@@ -44,7 +46,8 @@ router.post('/test-smtp', async (req, res) => {
 
         return res.json({
             success: sent,
-            message: sent ? `Test email dispatched to ${targetEmail}` : 'Verification passed but sendMail failed.',
+            message: sent ? `Test email dispatched to ${targetEmail}` : `Verification passed but sendMail failed: ${getLastEmailError() || 'Unknown error'}`,
+            error: sent ? null : getLastEmailError(),
             config: {
                 host: config.host || config.service,
                 port: config.port,

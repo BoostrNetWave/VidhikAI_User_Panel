@@ -4,6 +4,7 @@ import ErrorBoundary from './components/common/ErrorBoundary'
 import SignIn from './pages/auth/SignIn'
 import SignUp from './pages/auth/SignUp'
 import VerifyEmail from './pages/auth/VerifyEmail'
+import ForgotPassword from './pages/auth/ForgotPassword'
 import Dashboard from './pages/Dashboard'
 import NotificationsPage from './pages/NotificationsPage'
 import DocumentGeneratorPage from './pages/documents/DocumentGeneratorPage'
@@ -118,6 +119,7 @@ function App() {
                 <Route path="/login" element={<SignIn />} />
                 <Route path="/signup" element={<SignUp />} />
                 <Route path="/verify-otp" element={<VerifyEmail />} />
+                <Route path="/forgot-password" element={<ForgotPassword />} />
                 <Route path="/dashboard" element={<Dashboard />} />
                 <Route path="/notifications" element={<NotificationsPage />} />
                 <Route path="/document-generator" element={<FeatureGuard featureKey="document_generator"><DocumentGeneratorPage /></FeatureGuard>} />

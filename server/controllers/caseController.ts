@@ -439,7 +439,7 @@ export const createCase = async (req: any, res: Response): Promise<void> => {
         }
 
         // Fetch verified lawyers to evaluate for AI recommendation
-        const availableLawyers = await User.find({ role: 'lawyer' })
+        const availableLawyers = await User.find({ role: 'lawyer', isApproved: true, isSuspended: { $ne: true } })
             .select('_id fullName expertise rating experience bio specializations casesWon location hourlyRate')
             .limit(20);
 
@@ -964,7 +964,7 @@ export const reanalyzeCase = async (req: any, res: Response): Promise<void> => {
             return;
         }
 
-        const availableLawyers = await User.find({ role: 'lawyer' })
+        const availableLawyers = await User.find({ role: 'lawyer', isApproved: true, isSuspended: { $ne: true } })
             .select('_id fullName expertise rating experience bio specializations casesWon location hourlyRate')
             .limit(20);
 
@@ -1134,7 +1134,7 @@ export const uploadCaseDocuments = async (req: any, res: Response): Promise<void
         kase.documents.push(...newDocs);
 
         // Re-analyze
-        const availableLawyers = await User.find({ role: 'lawyer' })
+        const availableLawyers = await User.find({ role: 'lawyer', isApproved: true, isSuspended: { $ne: true } })
             .select('_id fullName expertise rating experience bio specializations casesWon location hourlyRate')
             .limit(20);
 

@@ -50,7 +50,8 @@ export default function SignUp() {
             await authService.register({
                 fullName: values.fullName.trim(),
                 email: values.email.trim(),
-                password: values.password
+                password: values.password,
+                termsAccepted: values.terms
             })
 
             toast.success("Account created successfully! Please check your email for the verification code.")

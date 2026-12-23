@@ -24,5 +24,15 @@ export const authService = {
     async resendOTP(data: { email: string }) {
         const response = await api.post('/auth/resend-otp', data);
         return response.data;
+    },
+
+    async forgotPassword(data: { email: string }) {
+        const response = await api.post('/auth/forgot-password', data);
+        return response.data;
+    },
+
+    async resetPassword(data: { email: string; otp: string; newPassword: string }) {
+        const response = await api.post('/auth/reset-password', data);
+        return response.data;
     }
 };

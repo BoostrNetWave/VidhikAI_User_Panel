@@ -31,6 +31,11 @@ export const adminService = {
         return response.data;
     },
 
+    async rejectLawyer(id: string, reason: string) {
+        const response = await api.post(`/admin/reject-lawyer/${id}`, { reason });
+        return response.data;
+    },
+
     async verifyUser(id: string) {
         const response = await api.post(`/admin/verify-user/${id}`);
         return response.data;

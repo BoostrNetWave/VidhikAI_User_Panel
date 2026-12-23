@@ -6,6 +6,7 @@ import {
     getAllUsers, 
     getPendingLawyers, 
     approveLawyer, 
+    rejectLawyer,
     getPublicLawyers, 
     verifyUser, 
     getAllCases, 
@@ -52,6 +53,7 @@ router.post('/config/bulk', protect, adminOnly, bulkUpdateConfigs);
 router.get('/users', protect, adminOnly, getAllUsers);
 router.get('/pending-lawyers', protect, adminOnly, getPendingLawyers);
 router.post('/approve-lawyer/:id', protect, adminOnly, approveLawyer);
+router.post('/reject-lawyer/:id', protect, adminOnly, rejectLawyer);
 router.post('/lawyers/:id/toggle-consultant', protect, adminOnly, toggleConsultantVisibility);
 router.post('/verify-user/:id', protect, adminOnly, verifyUser);
 router.get('/cases', protect, adminOnly, getAllCases);
