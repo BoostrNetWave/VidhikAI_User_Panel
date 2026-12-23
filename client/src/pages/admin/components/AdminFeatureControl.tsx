@@ -10,10 +10,20 @@ import {
     Ban,
     RotateCcw,
     Loader2,
-    ShieldCheck
+    ShieldCheck,
+    Clock,
+    Eye
 } from "lucide-react";
 import { toast } from "sonner";
 import api from "@/lib/api";
+
+type FeatureMode = 'enabled' | 'coming_soon' | 'hidden';
+
+const normalizeMode = (val: any): FeatureMode => {
+    if (val === 'coming_soon' || val === 'hidden' || val === 'enabled') return val;
+    if (val === false) return 'hidden';
+    return 'enabled';
+};
 
 interface FeatureDefinition {
     key: string;
@@ -46,8 +56,8 @@ const LAWYER_FEATURES: FeatureDefinition[] = [
 ];
 
 export function AdminFeatureControl() {
-    const [userFlags, setUserFlags] = useState<Record<string, boolean>>({});
-    const [lawyerFlags, setLawyerFlags] = useState<Record<string, boolean>>({});
+    const [userFlags, setUserFlags] = useState<Record<string, FeatureMode>>({});
+    const [lawyerFlags, setLawyerFlags] = useState<Record<string, FeatureMode>>({});
     const [loading, setLoading] = useState(true);
     const [savingKey, setSavingKey] = useState<string | null>(null);
     const [updatedAt, setUpdatedAt] = useState<string | null>(null);
@@ -73,8 +83,8 @@ export function AdminFeatureControl() {
     }, []);
 
     const saveFlags = async (
-        nextUser: Record<string, boolean>,
-        nextLawyer: Record<string, boolean>,
+        nextUser: Record<string, FeatureMode>,
+        nextLawyer: Record<string, FeatureMode>,
         keyLabel?: string
     ) => {
         try {
@@ -98,25 +108,23 @@ export function AdminFeatureControl() {
         }
     };
 
-    const handleToggle = (scope: 'user' | 'lawyer', key: string) => {
+    const handleModeChange = (scope: 'user' | 'lawyer', key: string, mode: FeatureMode) => {
         if (scope === 'user') {
-            const current = userFlags[key] !== false;
-            const nextUser = { ...userFlags, [key]: !current };
+            const nextUser = { ...userFlags, [key]: mode };
             setUserFlags(nextUser);
             saveFlags(nextUser, lawyerFlags, `user.${key}`);
         } else {
-            const current = lawyerFlags[key] !== false;
-            const nextLawyer = { ...lawyerFlags, [key]: !current };
+            const nextLawyer = { ...lawyerFlags, [key]: mode };
             setLawyerFlags(nextLawyer);
             saveFlags(userFlags, nextLawyer, `lawyer.${key}`);
         }
     };
 
     const handleEnableAll = () => {
-        const allUser: Record<string, boolean> = {};
-        USER_FEATURES.forEach(f => { allUser[f.key] = true; });
-        const allLawyer: Record<string, boolean> = {};
-        LAWYER_FEATURES.forEach(f => { allLawyer[f.key] = true; });
+        const allUser: Record<string, FeatureMode> = {};
+        USER_FEATURES.forEach(f => { allUser[f.key] = 'enabled'; });
+        const allLawyer: Record<string, FeatureMode> = {};
+        LAWYER_FEATURES.forEach(f => { allLawyer[f.key] = 'enabled'; });
         setUserFlags(allUser);
         setLawyerFlags(allLawyer);
         saveFlags(allUser, allLawyer, 'all');
@@ -130,31 +138,35 @@ export function AdminFeatureControl() {
         );
     }
 
-    const disabledUserCount = USER_FEATURES.filter(f => userFlags[f.key] === false).length;
-    const disabledLawyerCount = LAWYER_FEATURES.filter(f => lawyerFlags[f.key] === false).length;
+    const disabledUserCount = USER_FEATURES.filter(f => normalizeMode(userFlags[f.key]) !== 'enabled').length;
+    const disabledLawyerCount = LAWYER_FEATURES.filter(f => normalizeMode(lawyerFlags[f.key]) !== 'enabled').length;
 
     const renderToggleList = (
         scope: 'user' | 'lawyer',
         items: FeatureDefinition[],
-        flags: Record<string, boolean>
+        flags: Record<string, FeatureMode>
     ) => (
         <div className="divide-y divide-border">
             {items.map((item) => {
-                const enabled = flags[item.key] !== false;
+                const mode = normalizeMode(flags[item.key]);
                 const isSavingThis = savingKey === `${scope}.${item.key}`;
                 return (
                     <div
                         key={item.key}
-                        className="py-3.5 px-1 flex items-center justify-between gap-4"
+                        className="py-3.5 px-1 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                     >
                         <div className="space-y-0.5 min-w-0">
                             <div className="flex items-center gap-2 flex-wrap">
                                 <span className="font-semibold text-sm text-foreground">
                                     {item.label}
                                 </span>
-                                {enabled ? (
+                                {mode === 'enabled' ? (
                                     <Badge className="bg-emerald-500/15 text-emerald-700 border-emerald-200 text-[10px] gap-1">
                                         <CheckCircle2 className="h-3 w-3" /> Visible
+                                    </Badge>
+                                ) : mode === 'coming_soon' ? (
+                                    <Badge className="bg-zinc-900/10 text-zinc-900 border-zinc-300 text-[10px] gap-1">
+                                        <Clock className="h-3 w-3" /> Coming Soon
                                     </Badge>
                                 ) : (
                                     <Badge className="bg-rose-500/15 text-rose-700 border-rose-200 text-[10px] gap-1">
@@ -167,22 +179,47 @@ export function AdminFeatureControl() {
                             </p>
                         </div>
 
-                        <button
-                            type="button"
-                            role="switch"
-                            aria-checked={enabled}
-                            disabled={Boolean(savingKey)}
-                            onClick={() => handleToggle(scope, item.key)}
-                            className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                                enabled ? 'bg-emerald-600' : 'bg-slate-300'
-                            } ${isSavingThis ? 'opacity-60' : ''}`}
-                        >
-                            <span
-                                className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out ${
-                                    enabled ? 'translate-x-5' : 'translate-x-0'
+                        <div className={`inline-flex items-center rounded-lg border border-zinc-200 bg-zinc-50 p-0.5 shrink-0 ${isSavingThis ? 'opacity-60 pointer-events-none' : ''}`}>
+                            <button
+                                type="button"
+                                disabled={Boolean(savingKey)}
+                                onClick={() => handleModeChange(scope, item.key, 'enabled')}
+                                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer ${
+                                    mode === 'enabled'
+                                        ? 'bg-zinc-900 text-white shadow-xs'
+                                        : 'text-zinc-600 hover:text-zinc-900'
                                 }`}
-                            />
-                        </button>
+                            >
+                                <Eye className="h-3 w-3" />
+                                Active
+                            </button>
+                            <button
+                                type="button"
+                                disabled={Boolean(savingKey)}
+                                onClick={() => handleModeChange(scope, item.key, 'coming_soon')}
+                                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer ${
+                                    mode === 'coming_soon'
+                                        ? 'bg-zinc-900 text-white shadow-xs'
+                                        : 'text-zinc-600 hover:text-zinc-900'
+                                }`}
+                            >
+                                <Clock className="h-3 w-3" />
+                                Coming Soon
+                            </button>
+                            <button
+                                type="button"
+                                disabled={Boolean(savingKey)}
+                                onClick={() => handleModeChange(scope, item.key, 'hidden')}
+                                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer ${
+                                    mode === 'hidden'
+                                        ? 'bg-rose-600 text-white shadow-xs'
+                                        : 'text-zinc-600 hover:text-rose-600'
+                                }`}
+                            >
+                                <Ban className="h-3 w-3" />
+                                Hide
+                            </button>
+                        </div>
                     </div>
                 );
             })}

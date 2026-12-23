@@ -16,7 +16,7 @@ router.put('/profile', updateProfile as any);
 // Diagnostic test endpoint to verify SMTP credentials in production
 router.post('/test-smtp', async (req, res) => {
     try {
-        const targetEmail = req.body?.email || process.env.SMTP_USER || 'support@boostrnetwave.com';
+        const targetEmail = req.body?.email || process.env.SMTP_USER || 'support@vidhikai.com';
         const config = getEmailConfig();
         const verified = await verifyEmailConfiguration();
 

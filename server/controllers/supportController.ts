@@ -263,14 +263,14 @@ export const submitContactInquiry = async (req: any, res: Response) => {
             });
         }
 
-        const emailConfig = getEmailConfig();
-        const officialEmail = emailConfig.user || 'noreply.vidhikai@gmail.com';
+        const officialEmail = 'noreply@vidhikai.com';
+        const supportEmail = 'support@vidhikai.com';
 
-        const inquiryPlan = planName || 'Custom Enterprise Plan';
+        const inquiryPlan = planName || 'General Contact Inquiry';
         const inquiryTime = new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' });
 
-        // 1. Email to Official SMTP Mail ID
-        const adminSubject = `[Custom Plan / Billing Inquiry] New Request from ${fullName} - ${organization || 'Vidhik AI'}`;
+        // 1. Email to Official Contact Mail ID (noreply@vidhikai.com)
+        const adminSubject = `[VidhikAI Contact Inquiry] New Message from ${fullName}`;
         const adminHtml = `
             <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 650px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 12px; background-color: #ffffff;">
                 <div style="border-bottom: 2px solid #2563eb; padding-bottom: 16px; margin-bottom: 20px;">
@@ -348,22 +348,27 @@ export const submitContactInquiry = async (req: any, res: Response) => {
                 </div>
 
                 <p style="font-size: 13px; color: #475569; line-height: 1.5;">
-                    If you have any immediate questions or additional documents to share, feel free to reply directly to this email or reach us at <a href="mailto:${officialEmail}" style="color: #2563eb;">${officialEmail}</a>.
+                    If you have any immediate questions or need support, feel free to reply to this email or contact our support team at <a href="mailto:${supportEmail}" style="color: #2563eb;">${supportEmail}</a>.
                 </p>
 
                 <div style="margin-top: 24px; padding-top: 16px; border-top: 1px solid #e2e8f0; color: #94a3b8; font-size: 12px;">
                     Warm regards,<br/>
-                    <strong>The Vidhik AI Enterprise Team</strong><br/>
+                    <strong>The VidhikAI Team</strong><br/>
                     <a href="https://vidhikai.com" style="color: #2563eb; text-decoration: none;">vidhikai.com</a>
                 </div>
             </div>
         `;
 
-        // Dispatch emails in parallel
-        await Promise.allSettled([
-            sendEmail(officialEmail, adminSubject, adminHtml),
-            sendEmail(email, customerSubject, customerHtml)
-        ]);
+        // Dispatch emails
+        const adminSent = await sendEmail(officialEmail, adminSubject, adminHtml);
+        await sendEmail(email, customerSubject, customerHtml).catch(() => false);
+
+        if (!adminSent) {
+            return res.status(502).json({
+                success: false,
+                message: 'Could not deliver your inquiry via SMTP right now. Please email support@vidhikai.com directly.'
+            });
+        }
 
         // 3. Create a ticket in SupportTicket so admins can track it in AdminTickets.tsx
         try {

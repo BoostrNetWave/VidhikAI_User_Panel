@@ -165,7 +165,10 @@ export default function MySupportTicketsPage() {
                                 My Support Tickets
                             </h1>
                             <p className="text-xs sm:text-sm text-slate-500 font-medium mt-0.5">
-                                Track ticket progress, view administrator responses, and reply in real time.
+                                Track ticket progress, view administrator responses, or email us at{" "}
+                                <a href="mailto:support@vidhikai.com" className="text-zinc-900 font-semibold hover:underline">
+                                    support@vidhikai.com
+                                </a>.
                             </p>
                         </div>
                     </div>

@@ -1107,13 +1107,29 @@ export const DEFAULT_FEATURE_FLAGS = {
     }
 };
 
+export type FeatureAccessState = 'enabled' | 'coming_soon' | 'hidden';
+
+const normalizeFeatureState = (val: any, fallback: FeatureAccessState = 'enabled'): FeatureAccessState => {
+    if (val === 'coming_soon' || val === 'hidden' || val === 'enabled') return val;
+    if (val === true) return 'enabled';
+    if (val === false) return 'hidden';
+    return fallback;
+};
+
 export const getFeatureFlags = async (_req: Request, res: Response) => {
     try {
         const config = await SystemConfig.findOne({ key: 'FEATURE_ACCESS_CONTROL' }).lean();
         const saved = (config?.value && typeof config.value === 'object') ? config.value : {};
+        const normalizeMap = (defaults: Record<string, boolean>, incoming: Record<string, any>) => {
+            const out: Record<string, FeatureAccessState> = {};
+            for (const key of Object.keys(defaults)) {
+                out[key] = normalizeFeatureState(incoming?.[key], defaults[key] ? 'enabled' : 'hidden');
+            }
+            return out;
+        };
         const merged = {
-            user: { ...DEFAULT_FEATURE_FLAGS.user, ...(saved.user || {}) },
-            lawyer: { ...DEFAULT_FEATURE_FLAGS.lawyer, ...(saved.lawyer || {}) }
+            user: normalizeMap(DEFAULT_FEATURE_FLAGS.user, saved.user || {}),
+            lawyer: normalizeMap(DEFAULT_FEATURE_FLAGS.lawyer, saved.lawyer || {})
         };
         res.json({ success: true, data: merged, updatedAt: config?.updatedAt || null });
     } catch (error: any) {
@@ -1127,9 +1143,9 @@ export const updateFeatureFlags = async (req: Request, res: Response) => {
         const { user = {}, lawyer = {} } = req.body || {};
 
         const sanitizeMap = (defaults: Record<string, boolean>, incoming: Record<string, any>) => {
-            const result: Record<string, boolean> = {};
+            const result: Record<string, FeatureAccessState> = {};
             for (const key of Object.keys(defaults)) {
-                result[key] = typeof incoming[key] === 'boolean' ? incoming[key] : defaults[key];
+                result[key] = normalizeFeatureState(incoming[key], defaults[key] ? 'enabled' : 'hidden');
             }
             return result;
         };
