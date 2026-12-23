@@ -1,7 +1,7 @@
 import { Response } from 'express';
 import SupportTicket from '../models/SupportTicket';
 import { saveFileToGridFS } from '../utils/gridfsStorage';
-import { getEmailConfig, sendEmail } from '../utils/emailService';
+import { getEmailConfig, sendEmail, getLastEmailError } from '../utils/emailService';
 
 /**
  * Create a new support ticket (with optional attachment)
@@ -359,29 +359,18 @@ export const submitContactInquiry = async (req: any, res: Response) => {
             </div>
         `;
 
-        // Dispatch emails
-        const adminSent = await sendEmail(officialEmail, adminSubject, adminHtml);
-        await sendEmail(email, customerSubject, customerHtml).catch(() => false);
-
-        if (!adminSent) {
-            return res.status(502).json({
-                success: false,
-                message: 'Could not deliver your inquiry via SMTP right now. Please email support@vidhikai.com directly.'
-            });
-        }
-
-        // 3. Create a ticket in SupportTicket so admins can track it in AdminTickets.tsx
+        // 1. Save inquiry in SupportTicket so admins always see it in Admin -> Support Tickets
         try {
-            const ticketId = `BILL-${Math.floor(100000 + Math.random() * 900000)}`;
+            const ticketId = `CONT-${Math.floor(100000 + Math.random() * 900000)}`;
             const ticketData: any = {
                 ticketId,
                 userId: req.user?._id ? req.user._id.toString() : 'guest',
                 userName: fullName,
                 userEmail: email,
-                category: 'Billing & Payments',
+                category: 'General Inquiry',
                 priority: 'High',
-                subject: `[Custom Plan] ${fullName} - ${organization || 'Enterprise'}`,
-                description: `Custom Plan Inquiry:\nOrganization: ${organization || 'N/A'}\nTeam Size: ${teamSize || 'N/A'}\nPlan: ${inquiryPlan}\nPhone: ${phone || 'N/A'}\nEstimated Usage: ${creditRequirement || 'N/A'}\nPreference: ${billingPreference || 'N/A'}\nMessage: ${message || 'N/A'}`,
+                subject: `[Contact Us] ${fullName}${organization ? ` - ${organization}` : ''}`,
+                description: `Contact Inquiry:\nName: ${fullName}\nEmail: ${email}\nPhone: ${phone || 'N/A'}\nSubject/Org: ${organization || 'N/A'}\nMessage: ${message || 'N/A'}`,
                 status: 'Open',
                 messages: [{
                     sender: 'user',
@@ -393,12 +382,26 @@ export const submitContactInquiry = async (req: any, res: Response) => {
                     status: 'Open',
                     changedBy: 'user',
                     changedAt: new Date(),
-                    note: 'Custom Plan Inquiry submitted'
+                    note: 'Contact Us Inquiry submitted'
                 }]
             };
             await SupportTicket.create(ticketData);
         } catch (dbErr) {
             console.warn('[Contact Controller] Could not create ticket document:', dbErr);
+        }
+
+        // 2. Dispatch emails
+        const adminSent = await sendEmail(officialEmail, adminSubject, adminHtml);
+        await sendEmail(email, customerSubject, customerHtml).catch(() => false);
+
+        if (!adminSent) {
+            const smtpErr = getLastEmailError();
+            return res.status(502).json({
+                success: false,
+                message: smtpErr
+                    ? `Inquiry saved, but email delivery failed: ${smtpErr}. Please also email support@vidhikai.com.`
+                    : 'Could not deliver your inquiry via SMTP right now. Please email support@vidhikai.com directly.'
+            });
         }
 
         return res.json({
