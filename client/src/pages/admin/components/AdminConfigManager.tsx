@@ -1601,7 +1601,7 @@ export function AdminConfigManager({
                         <div className="w-16 h-16 rounded-xl border border-border bg-muted overflow-hidden shrink-0 flex items-center justify-center">
                           {member.imageUrl ? (
                             <img
-                              src={member.imageUrl.startsWith('/api/uploads/') ? `${window.location.origin}${member.imageUrl}` : member.imageUrl}
+                              src={member.imageUrl.startsWith('/') ? `${window.location.origin}${member.imageUrl}` : member.imageUrl}
                               alt={member.name}
                               className="w-full h-full object-cover object-top"
                             />
@@ -1625,7 +1625,7 @@ export function AdminConfigManager({
                                   setUploadingMemberIdx(idx);
                                   const fd = new FormData();
                                   fd.append('file', file);
-                                  const res = await api.post('/blogs/upload', fd, {
+                                  const res = await api.post('/blogs/admin/upload', fd, {
                                     headers: { 'Content-Type': 'multipart/form-data' }
                                   });
                                   const url = res.data?.url || res.data?.data?.url;

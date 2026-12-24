@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import api from '@/lib/api';
 import { ShieldAlert, ArrowLeft, Clock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import DashboardLayout from '@/layout/DashboardLayout';
+import { UserNav } from '@/components/dashboard/UserNav';
 
 export type UserFeatureKey =
     | 'document_generator'
@@ -115,52 +117,56 @@ export const FeatureGuard: React.FC<{
 
     if (!loading && status === 'coming_soon') {
         return (
-            <div className="min-h-screen flex items-center justify-center bg-zinc-50 p-6">
-                <div className="max-w-md w-full bg-white rounded-2xl border border-zinc-200 shadow-sm p-8 text-center space-y-4">
-                    <div className="mx-auto w-12 h-12 rounded-full bg-zinc-100 border border-zinc-200 flex items-center justify-center text-zinc-900">
-                        <Clock className="h-5 w-5" />
+            <DashboardLayout userNav={<UserNav />}>
+                <div className="min-h-[70vh] flex items-center justify-center p-6">
+                    <div className="max-w-md w-full bg-white rounded-2xl border border-zinc-200 shadow-sm p-8 text-center space-y-4">
+                        <div className="mx-auto w-12 h-12 rounded-full bg-zinc-100 border border-zinc-200 flex items-center justify-center text-zinc-900">
+                            <Clock className="h-5 w-5" />
+                        </div>
+                        <div className="inline-block px-3 py-1 rounded-full bg-zinc-100 text-zinc-700 text-[11px] font-semibold uppercase tracking-wider">
+                            Coming Soon
+                        </div>
+                        <h1 className="text-xl font-bold text-zinc-900">We're Working on This Feature</h1>
+                        <p className="text-sm text-zinc-500 leading-relaxed">
+                            This section is currently under development and will be available soon. Thank you for your patience.
+                        </p>
+                        <Button
+                            type="button"
+                            onClick={() => navigate('/dashboard')}
+                            className="gap-2 bg-zinc-900 hover:bg-zinc-800 text-white rounded-xl"
+                        >
+                            <ArrowLeft className="h-4 w-4" />
+                            Back to Dashboard
+                        </Button>
                     </div>
-                    <div className="inline-block px-3 py-1 rounded-full bg-zinc-100 text-zinc-700 text-[11px] font-semibold uppercase tracking-wider">
-                        Coming Soon
-                    </div>
-                    <h1 className="text-xl font-bold text-zinc-900">We're Working on This Feature</h1>
-                    <p className="text-sm text-zinc-500 leading-relaxed">
-                        This section is currently under development and will be available soon. Thank you for your patience.
-                    </p>
-                    <Button
-                        type="button"
-                        onClick={() => navigate('/dashboard')}
-                        className="gap-2 bg-zinc-900 hover:bg-zinc-800 text-white rounded-xl"
-                    >
-                        <ArrowLeft className="h-4 w-4" />
-                        Back to Dashboard
-                    </Button>
                 </div>
-            </div>
+            </DashboardLayout>
         );
     }
 
     if (!loading && status === 'hidden') {
         return (
-            <div className="min-h-screen flex items-center justify-center bg-zinc-50 p-6">
-                <div className="max-w-md w-full bg-white rounded-2xl border border-zinc-200 shadow-sm p-8 text-center space-y-4">
-                    <div className="mx-auto w-12 h-12 rounded-full bg-zinc-100 border border-zinc-200 flex items-center justify-center text-zinc-900">
-                        <ShieldAlert className="h-5 w-5" />
+            <DashboardLayout userNav={<UserNav />}>
+                <div className="min-h-[70vh] flex items-center justify-center p-6">
+                    <div className="max-w-md w-full bg-white rounded-2xl border border-zinc-200 shadow-sm p-8 text-center space-y-4">
+                        <div className="mx-auto w-12 h-12 rounded-full bg-zinc-100 border border-zinc-200 flex items-center justify-center text-zinc-900">
+                            <ShieldAlert className="h-5 w-5" />
+                        </div>
+                        <h1 className="text-xl font-bold text-zinc-900">Feature Currently Unavailable</h1>
+                        <p className="text-sm text-zinc-500 leading-relaxed">
+                            This feature has been temporarily hidden by the platform administrator. Please check back later or use other available tools.
+                        </p>
+                        <Button
+                            type="button"
+                            onClick={() => navigate('/dashboard')}
+                            className="gap-2 bg-zinc-900 hover:bg-zinc-800 text-white rounded-xl"
+                        >
+                            <ArrowLeft className="h-4 w-4" />
+                            Back to Dashboard
+                        </Button>
                     </div>
-                    <h1 className="text-xl font-bold text-zinc-900">Feature Currently Unavailable</h1>
-                    <p className="text-sm text-zinc-500 leading-relaxed">
-                        This feature has been temporarily hidden by the platform administrator. Please check back later or use other available tools.
-                    </p>
-                    <Button
-                        type="button"
-                        onClick={() => navigate('/dashboard')}
-                        className="gap-2 bg-zinc-900 hover:bg-zinc-800 text-white rounded-xl"
-                    >
-                        <ArrowLeft className="h-4 w-4" />
-                        Back to Dashboard
-                    </Button>
                 </div>
-            </div>
+            </DashboardLayout>
         );
     }
 
