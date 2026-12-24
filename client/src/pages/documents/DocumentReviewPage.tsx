@@ -77,6 +77,7 @@ export default function DocumentReviewPage() {
     const [hasAppliedEdits, setHasAppliedEdits] = useState<boolean>(false);
     const [copiedClauseIdx, setCopiedClauseIdx] = useState<number | null>(null);
     const hoverTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+    const hoverEnterTimeoutRef = useRef<NodeJS.Timeout | null>(null);
     const [searchQuery, setSearchQuery] = useState("");
     const [isSearchVisible, setIsSearchVisible] = useState(false);
     const [isFullscreen, setIsFullscreen] = useState(false);
@@ -85,21 +86,47 @@ export default function DocumentReviewPage() {
     const logContainerRef = useRef<HTMLDivElement>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
 
+    const canShowAISuggestion = (clause: any): boolean => {
+        if (!clause || clause.requiresUserInput === true) return false;
+        const suggestion = String(clause.suggestion || '').trim();
+        if (!suggestion) return false;
+        // Never treat instructional meta-text as directly applicable AI replacement text
+        if (/^(please\s+)?(enter|insert|provide|specify|fill\s*in|add\s+(the|your|a)|input|replace\s+with|write\s+(the|your)|type\s+(the|your)|apply\s+specific)\b/i.test(suggestion)) {
+            return false;
+        }
+        const orig = String(clause.text || '').trim();
+        const isBlankUserField = /(___+|\[\s*(date|name|time|designation|place|location|address|city|state|email|phone|signature|amount|company|client|party)[^\]]*\]|\{\s*(date|name|time|designation|place|location|address|city|state|email|phone|signature|amount)[^}]*\})/i.test(orig);
+        if (isBlankUserField && suggestion.length < 60) {
+            return false;
+        }
+        return true;
+    };
+
     const handleClauseMouseEnter = (index: number) => {
         if (hoverTimeoutRef.current) {
             clearTimeout(hoverTimeoutRef.current);
             hoverTimeoutRef.current = null;
         }
-        setActiveHighlightIndex(index);
+        if (hoverEnterTimeoutRef.current) {
+            clearTimeout(hoverEnterTimeoutRef.current);
+        }
+        if (activeHighlightIndex === index) return;
+        hoverEnterTimeoutRef.current = setTimeout(() => {
+            setActiveHighlightIndex(index);
+        }, 160);
     };
 
     const handleClauseMouseLeave = () => {
+        if (hoverEnterTimeoutRef.current) {
+            clearTimeout(hoverEnterTimeoutRef.current);
+            hoverEnterTimeoutRef.current = null;
+        }
         if (hoverTimeoutRef.current) {
             clearTimeout(hoverTimeoutRef.current);
         }
         hoverTimeoutRef.current = setTimeout(() => {
             setActiveHighlightIndex(null);
-        }, 250);
+        }, 550);
     };
 
     const handleClauseClick = (index: number) => {
@@ -1298,10 +1325,10 @@ export default function DocumentReviewPage() {
                     </div>
                 )}
 
-                {/* 2-Column Review Layout: Left (Document Viewer) & Right (Review Side Panel) */}
-                <div className={`grid grid-cols-1 ${isFullscreen ? '' : 'lg:grid-cols-12'} gap-8 items-start w-full`}>
+                {/* 2-Column Review Layout: Left (Scrollable Document Viewer) & Right (Fixed Review Side Panel) */}
+                <div className={`grid grid-cols-1 ${isFullscreen ? '' : 'lg:grid-cols-12 lg:h-[calc(100vh-9.5rem)]'} gap-6 items-stretch w-full`}>
                     {/* Left Column: Interactive Document Viewer */}
-                    <div className={isFullscreen ? 'w-full' : 'lg:col-span-8 space-y-6 w-full'}>
+                    <div className={isFullscreen ? 'w-full' : 'lg:col-span-8 lg:h-full lg:overflow-y-auto pr-1 space-y-6 w-full'}>
                         <Card className={`w-full rounded-2xl md:rounded-[2rem] border border-border shadow-md bg-card overflow-hidden flex flex-col transition-all duration-300 ${isFullscreen ? 'fixed inset-4 z-[100] bg-background' : 'min-h-[850px]'}`}>
                             <CardHeader className="bg-secondary/40 border-b border-border p-5 flex flex-row items-center justify-between">
                                 <div className="flex items-center gap-3">
@@ -1770,8 +1797,8 @@ export default function DocumentReviewPage() {
                                                                                 )}
                                                                             </div>
 
-                                                                            {/* AI Recommended Revision (What it should be) */}
-                                                                            {seg.clause.suggestion && (
+                                                                            {/* AI Recommended Revision (Only when AI has real replacement text, not user-input blanks) */}
+                                                                            {canShowAISuggestion(seg.clause) && (
                                                                                 <div className="rounded-xl border border-emerald-300/80 bg-emerald-50/80 p-3 space-y-2">
                                                                                     <div className="flex items-center justify-between">
                                                                                         <span className="text-[10px] font-black text-emerald-800 uppercase tracking-wider flex items-center gap-1">
@@ -1804,7 +1831,7 @@ export default function DocumentReviewPage() {
                                                                             )}
 
                                                                             <div className="flex items-center justify-between gap-2 pt-2 text-[11px] text-muted-foreground border-t border-border/50">
-                                                                                {seg.clause.suggestion ? (
+                                                                                {canShowAISuggestion(seg.clause) ? (
                                                                                     <Button
                                                                                         size="sm"
                                                                                         className="h-7 px-3 text-[10px] font-semibold bg-zinc-900 hover:bg-zinc-800 text-white rounded-lg"
@@ -1815,7 +1842,9 @@ export default function DocumentReviewPage() {
                                                                                     >
                                                                                         Apply AI Suggestion
                                                                                     </Button>
-                                                                                ) : <span />}
+                                                                                ) : (
+                                                                                    <span className="text-[10px] font-medium text-zinc-500">Manual input required</span>
+                                                                                )}
                                                                                 <Button 
                                                                                     size="sm" 
                                                                                     variant="outline" 
@@ -2041,9 +2070,9 @@ export default function DocumentReviewPage() {
                         </div>
                     </div>
 
-                    {/* Right Column: Clean Minimal Clause Editor & Overview */}
+                    {/* Right Column: Fixed Minimal Clause Editor & Overview */}
                     {!isFullscreen && (
-                        <div className="lg:col-span-4 space-y-5 sticky top-6">
+                        <div className="lg:col-span-4 lg:h-full lg:overflow-y-auto space-y-5 pr-1">
                             {/* 1. Interactive Clause Editor & AI Suggestion Card */}
                             {selectedClauseIndex !== null && data.highlightedClauses && data.highlightedClauses[selectedClauseIndex] ? (
                                 <Card className="rounded-2xl border border-zinc-900/20 bg-card shadow-sm p-5 space-y-4 animate-in fade-in duration-200">
@@ -2081,7 +2110,7 @@ export default function DocumentReviewPage() {
                                                     </p>
                                                 </div>
 
-                                                {activeClause.suggestion && (
+                                                {canShowAISuggestion(activeClause) ? (
                                                     <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 space-y-1.5">
                                                         <div className="flex items-center justify-between">
                                                             <span className="text-[10px] font-bold text-emerald-800 uppercase tracking-wider flex items-center gap-1">
@@ -2098,6 +2127,12 @@ export default function DocumentReviewPage() {
                                                         </div>
                                                         <p className="text-xs text-emerald-950 font-serif leading-relaxed">
                                                             {activeClause.suggestion}
+                                                        </p>
+                                                    </div>
+                                                ) : (
+                                                    <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-3">
+                                                        <p className="text-[11px] font-medium text-zinc-600">
+                                                            This field requires your specific value (e.g., name, date, place, or designation). Enter it manually below and click Apply to Document.
                                                         </p>
                                                     </div>
                                                 )}

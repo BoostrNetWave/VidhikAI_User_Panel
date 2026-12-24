@@ -78,9 +78,10 @@ You MUST return a JSON object with the following structure:
     {
       "text": "The exact text from the document to highlight. Keep segments relatively short and specific.",
       "type": "CRITICAL | UNFAVORABLE | NEUTRAL | POSITIVE",
+      "requiresUserInput": false, // true if this is a blank/placeholder for user-specific values (name, date, time, designation, place, address, phone, amount, etc.) that AI cannot know
       "issue": "Brief explanation of the risk or benefit.",
       "explanation": "A detailed, line-specific explanation point for this particular segment.",
-      "suggestion": "MANDATORY: Provide a highly actionable 'AI Suggestion & Improvement' with better wording for the clause to resolve the issue."
+      "suggestion": "Exact, ready-to-insert replacement text ONLY when requiresUserInput is false (e.g., rewritten legal clause or known factual detail). Set to empty string \"\" when requiresUserInput is true. NEVER put instructions like 'Enter date' or 'Insert your name' here."
     }
   ]
 }
@@ -90,7 +91,9 @@ Guidelines for highlights (when isLegalDocument is true):
 2. For each highlight, provide a specific "explanation" point that helps the user understand why that specific line is important.
 3. Include at least 5-10 specific highlights for a medium-sized document.
 4. Categorize as CRITICAL (High Risk), UNFAVORABLE (Medium Risk), NEUTRAL (Info), or POSITIVE (Safe/Balanced).
-5. ALWAYS populate the "suggestion" field with a high-quality "AI Suggestion & Improvement" that the user can immediately apply to their document. Do not leave suggestions blank for CRITICAL or UNFAVORABLE issues.
+5. Distinguish between user-input blanks and AI-solvable improvements:
+   - If the segment is a blank/placeholder for private or user-specific details (Name, Date, Time, Designation, Place, Address, Email, Phone, Signature, Custom Fee), set "requiresUserInput": true and "suggestion": "". Explain what the user should enter in "explanation".
+   - If the AI can provide an actual legal revision or verifiable factual value (e.g., rewriting a one-sided indemnity clause, adding governing law, or filling a known public entity detail), set "requiresUserInput": false and put ONLY the literal replacement text in "suggestion" (never instructions).
 
 Respond ONLY with valid JSON.
 `;
