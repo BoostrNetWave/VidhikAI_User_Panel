@@ -78,6 +78,7 @@ export default function DocumentReviewPage() {
     const [copiedClauseIdx, setCopiedClauseIdx] = useState<number | null>(null);
     const hoverTimeoutRef = useRef<NodeJS.Timeout | null>(null);
     const hoverEnterTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+    const [popoverCoords, setPopoverCoords] = useState<{ top: number; left: number; width: number; placeBelow: boolean } | null>(null);
     const [searchQuery, setSearchQuery] = useState("");
     const [isSearchVisible, setIsSearchVisible] = useState(false);
     const [isFullscreen, setIsFullscreen] = useState(false);
@@ -102,6 +103,19 @@ export default function DocumentReviewPage() {
         return true;
     };
 
+    const computePopoverCoords = (index: number) => {
+        const el = document.getElementById(`highlight-clause-${index}`);
+        if (!el) return null;
+        const rect = el.getBoundingClientRect();
+        const width = Math.min(384, window.innerWidth - 32);
+        const rawLeft = rect.left + rect.width / 2 - width / 2;
+        // Keep popover inside the document viewer / viewport with safe margin
+        const left = Math.max(16, Math.min(rawLeft, window.innerWidth - width - 16));
+        const placeBelow = rect.top < 340;
+        const top = placeBelow ? rect.bottom + 10 : rect.top - 10;
+        return { top, left, width, placeBelow };
+    };
+
     const handleClauseMouseEnter = (index: number) => {
         if (hoverTimeoutRef.current) {
             clearTimeout(hoverTimeoutRef.current);
@@ -110,8 +124,14 @@ export default function DocumentReviewPage() {
         if (hoverEnterTimeoutRef.current) {
             clearTimeout(hoverEnterTimeoutRef.current);
         }
-        if (activeHighlightIndex === index) return;
+        if (activeHighlightIndex === index) {
+            const coords = computePopoverCoords(index);
+            if (coords) setPopoverCoords(coords);
+            return;
+        }
         hoverEnterTimeoutRef.current = setTimeout(() => {
+            const coords = computePopoverCoords(index);
+            if (coords) setPopoverCoords(coords);
             setActiveHighlightIndex(index);
         }, 160);
     };
@@ -131,6 +151,8 @@ export default function DocumentReviewPage() {
 
     const handleClauseClick = (index: number) => {
         setSelectedClauseIndex(index);
+        const coords = computePopoverCoords(index);
+        if (coords) setPopoverCoords(coords);
         setPinnedClauseIndex(prev => prev === index ? null : index);
     };
 
@@ -1750,10 +1772,17 @@ export default function DocumentReviewPage() {
                                                                     {theme.tag}
                                                                 </span>
 
-                                                                {/* Floating Interactive Suggestion Box with Hover Debounce & Pinning */}
+                                                                {/* Floating Interactive Suggestion Box with Viewport-Clamped Fixed Placement */}
                                                                 {(activeHighlightIndex === seg.clauseIndex || pinnedClauseIndex === seg.clauseIndex) && (
                                                                     <div 
-                                                                        className={`absolute left-1/2 -translate-x-1/2 ${isNearTop ? 'top-full mt-2' : '-top-3 -translate-y-full'} w-88 sm:w-96 max-w-[calc(100vw-32px)] p-0 bg-popover text-popover-foreground rounded-2xl shadow-2xl border border-border z-50 text-sm normal-case animate-in fade-in zoom-in-95 duration-200 overflow-hidden pointer-events-auto cursor-default font-sans`}
+                                                                        style={popoverCoords ? {
+                                                                            position: 'fixed',
+                                                                            top: popoverCoords.top,
+                                                                            left: popoverCoords.left,
+                                                                            width: popoverCoords.width,
+                                                                            transform: popoverCoords.placeBelow ? 'none' : 'translateY(-100%)'
+                                                                        } : undefined}
+                                                                        className="fixed w-88 sm:w-96 max-w-[calc(100vw-32px)] p-0 bg-popover text-popover-foreground rounded-2xl shadow-2xl border border-border z-[90] text-sm normal-case animate-in fade-in zoom-in-95 duration-200 overflow-hidden pointer-events-auto cursor-default font-sans"
                                                                         onMouseEnter={() => handleClauseMouseEnter(seg.clauseIndex)}
                                                                         onMouseLeave={handleClauseMouseLeave}
                                                                         onClick={(e) => e.stopPropagation()}
